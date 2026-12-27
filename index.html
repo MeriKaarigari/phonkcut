@@ -1,0 +1,3278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhonkCut - Universal AI Beat-Sync Video Editor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg: #07070b;
+  --surface: #111118;
+  --surface-2: #181822;
+  --border: #262636;
+  --text: #f4f4f7;
+  --muted: #9898ab;
+  --green: #00ff88;
+  --pink: #ff2a6d;
+  --purple: #8b5cf6;
+  --radius: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: radial-gradient(circle at 20% 0%, #170d26 0%, var(--bg) 45%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+code {
+  font-family: 'JetBrains Mono', monospace;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 0.85em;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Topbar */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 28px;
+  background: rgba(7, 7, 11, 0.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 12px var(--green);
+}
+
+.logo-text {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  font-size: 1.1rem;
+}
+
+.logo-text span {
+  color: var(--green);
+}
+
+.badge-beta {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 42, 109, 0.16);
+  color: var(--pink);
+  border: 1px solid rgba(255, 42, 109, 0.35);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.plan-pill {
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.plan-pill.pro {
+  border-color: rgba(0, 255, 136, 0.5);
+  color: var(--green);
+  background: rgba(0, 255, 136, 0.08);
+}
+
+/* Layout */
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.hero {
+  text-align: center;
+  padding: 12px 0 6px;
+}
+
+.hero h1 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  margin: 0 0 10px;
+  letter-spacing: -0.02em;
+}
+
+.gradient-text {
+  background: linear-gradient(90deg, var(--green), #38bdf8, var(--pink));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.hero p {
+  color: var(--muted);
+  max-width: 680px;
+  margin: 0 auto;
+  line-height: 1.55;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 22px;
+  transition: opacity 0.2s ease;
+}
+
+.disabled-section {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.card-header > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.step-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #07070b;
+  background: var(--green);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.card-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Buttons */
+.btn {
+  border: none;
+  border-radius: 10px;
+  padding: 9px 16px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--green), #00c975);
+  color: #04120b;
+}
+
+.btn-secondary {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--green);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--green);
+  border: 1px dashed rgba(0, 255, 136, 0.4);
+}
+
+.btn-pro {
+  background: linear-gradient(135deg, var(--pink), var(--purple));
+  color: #fff;
+}
+
+.btn-success {
+  background: var(--green);
+  color: #04120b;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+/* Dropzone */
+.dropzone {
+  border: 2px dashed #313148;
+  border-radius: 12px;
+  padding: 28px 18px;
+  text-align: center;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.015);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.dropzone:hover,
+.dropzone.dragover {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.04);
+}
+
+.url-import-box {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.url-input-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.url-input-row input {
+  flex: 1;
+  min-width: 220px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.url-input-row input:focus {
+  border-color: var(--green);
+}
+
+.url-status {
+  font-size: 0.8rem;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  border-radius: 8px;
+  padding: 8px 12px;
+  line-height: 1.45;
+}
+
+.url-status.ok {
+  color: var(--green);
+  background: rgba(0, 255, 136, 0.08);
+  border-color: rgba(0, 255, 136, 0.3);
+}
+
+.extractor-config {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.extractor-config summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.extractor-config summary:hover {
+  color: var(--text);
+}
+
+.dz-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(0, 255, 136, 0.12);
+  border: 1px solid rgba(0, 255, 136, 0.35);
+  color: var(--green);
+  margin: 0 auto 10px;
+}
+
+.dz-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+.dz-title {
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.dz-sub {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+/* Analysis Stats & Waveform */
+.analysis-panel {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+}
+
+.stat-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+}
+
+.stat-box.highlight {
+  border-color: rgba(0, 255, 136, 0.45);
+}
+
+.stat-box.highlight-pink {
+  border-color: rgba(255, 42, 109, 0.45);
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.stat-box strong {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 1.15rem;
+}
+
+.wave-wrap {
+  background: #0b0b11;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+}
+
+#waveCanvas {
+  width: 100%;
+  height: 130px;
+  display: block;
+}
+
+.wave-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.wave-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+
+.dot-full { background: #475569; }
+.dot-bass { background: var(--green); }
+.dot-drop { background: var(--pink); }
+
+/* Slots Grid */
+.hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0 0 16px;
+  line-height: 1.5;
+}
+
+.slots-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.slot-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.slot-card.filled {
+  border-color: rgba(0, 255, 136, 0.55);
+}
+
+.slot-card.role-climax {
+  border-color: rgba(255, 42, 109, 0.55);
+}
+
+.slot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.slot-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.role-buildup .slot-badge { color: #38bdf8; }
+.role-drop .slot-badge { color: var(--green); }
+.role-climax .slot-badge { color: var(--pink); }
+
+.slot-dur {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.slot-tip {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.4;
+  min-height: 34px;
+}
+
+.slot-status {
+  font-size: 0.78rem;
+  color: var(--green);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slot-trim {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.slot-trim-head {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text);
+}
+
+.slot-trim input[type='range'] {
+  width: 100%;
+  accent-color: var(--green);
+  cursor: pointer;
+}
+
+.slot-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.slot-actions .btn {
+  flex: 1;
+  padding: 7px 10px;
+  font-size: 0.8rem;
+}
+
+/* Studio Layout */
+.studio-layout {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 22px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .studio-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.control-group {
+  margin-bottom: 18px;
+}
+
+.group-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pill-btn.active {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.12);
+  color: var(--green);
+}
+
+.preset-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.preset-card {
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.preset-card.active {
+  border-color: var(--green);
+  background: rgba(0, 255, 136, 0.08);
+}
+
+.preset-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.preset-desc {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.tag-free,
+.tag-pro {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-weight: 700;
+}
+
+.tag-free {
+  background: rgba(0, 255, 136, 0.15);
+  color: var(--green);
+}
+
+.tag-pro {
+  background: rgba(255, 42, 109, 0.2);
+  color: var(--pink);
+}
+
+.export-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.export-meta {
+  font-size: 0.82rem;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.export-actions .btn {
+  flex: 1;
+}
+
+.progress-wrap {
+  margin-top: 12px;
+}
+
+.progress-bar {
+  height: 8px;
+  background: #0b0b11;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--green), var(--pink));
+  transition: width 0.1s linear;
+}
+
+.progress-text {
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+/* Preview Stage */
+.preview-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.canvas-frame {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 9 / 16;
+  background: #050508;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.6);
+}
+
+.canvas-frame.ratio-16-9 {
+  max-width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.canvas-frame.ratio-1-1 {
+  max-width: 340px;
+  aspect-ratio: 1 / 1;
+}
+
+#previewCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.preview-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 18px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  pointer-events: none;
+}
+
+.time-readout {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+/* Modal */
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.modal-close:hover {
+  border-color: var(--pink);
+  color: var(--pink);
+}
+
+.modal-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.modal-card {
+  position: relative;
+  max-width: 620px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+.modal-sub {
+  color: var(--muted);
+  font-size: 0.86rem;
+  margin-top: 4px;
+}
+
+.tier-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+@media (max-width: 580px) {
+  .tier-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tier-box {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.tier-box.pro {
+  border-color: rgba(255, 42, 109, 0.55);
+}
+
+.tier-box h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.price {
+  color: var(--green);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.tier-box ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.footer {
+  text-align: center;
+  padding: 20px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Mobile Friendly Responsive Rules */
+@media (max-width: 640px) {
+  .topbar {
+    padding: 12px 14px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .plan-pill {
+    font-size: 0.72rem;
+    padding: 5px 10px;
+  }
+
+  .container {
+    padding: 16px 12px 48px;
+    gap: 16px;
+  }
+
+  .card {
+    padding: 16px 14px;
+  }
+
+  .card-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .controls-row {
+    width: 100%;
+  }
+
+  .segmented {
+    flex: 1;
+    justify-content: center;
+    font-size: 0.78rem;
+    min-height: 40px;
+  }
+
+  .controls-row .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .dropzone {
+    padding: 22px 12px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .slots-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pill-group .pill-btn {
+    flex: 1;
+    min-width: 96px;
+    min-height: 42px;
+  }
+
+  .export-actions {
+    flex-direction: column;
+  }
+
+  .export-actions .btn {
+    width: 100%;
+    min-height: 46px;
+  }
+
+  .canvas-frame {
+    max-width: 240px;
+  }
+
+  .modal-card {
+    padding: 18px 16px;
+  }
+
+  .modal-footer .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .master-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Master Full-Video Timestamp Picker */
+.master-box {
+  background: var(--surface-2);
+  border: 1px solid rgba(0, 255, 136, 0.35);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+
+.master-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 14px;
+  align-items: start;
+}
+
+.master-player-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#masterVideoPlayer {
+  width: 100%;
+  max-height: 270px;
+  border-radius: 10px;
+  background: #050508;
+  border: 1px solid var(--border);
+}
+
+.master-scrub-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#masterScrub {
+  flex: 1;
+  accent-color: var(--green);
+}
+
+.master-time {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.78rem;
+  color: var(--green);
+  white-space: nowrap;
+}
+
+.nudge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.btn-sm {
+  padding: 6px 10px;
+  font-size: 0.76rem;
+}
+
+.master-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.master-file-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.master-filename {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.master-select {
+  width: 100%;
+  background: #0c0c14;
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 9px;
+  padding: 9px 10px;
+  font-size: 0.84rem;
+  outline: none;
+}
+
+.master-select:focus {
+  border-color: var(--green);
+}
+
+.master-note {
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <span class="logo-text">PHONK<span>CUT</span></span>
+      <span class="badge-beta">BETA</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="plan-pill pro">100% Free | All VFX &amp; 720p-1080p</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Drop Any Music or Video. <span class="gradient-text">We Map Every Beat.</span></h1>
+      <p>
+        Works with any genre - Phonk, EDM, Hip-Hop, Pop, Anime OST, or cinematic tracks. Upload any audio or video to auto-detect beats, drops, and clip durations, add your clips, and export MP4 in your browser.
+      </p>
+    </section>
+
+    <!-- STEP 1: AUDIO UPLOAD & BEAT ANALYSIS -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <span class="step-num">01</span>
+          <h2>Upload Any Audio or Video &amp; Analyze Beats</h2>
+        </div>
+        <div class="controls-row">
+          <label class="segmented">
+            <input type="radio" name="pacing" value="cinematic" checked />
+            <span>Cinematic (6-9 clips)</span>
+          </label>
+          <label class="segmented">
+            <input type="radio" name="pacing" value="fast" />
+            <span>Fast-Cut (10+ clips)</span>
+          </label>
+          <button id="demoAudioBtn" class="btn btn-ghost" type="button">Try Built-In Demo Beat</button>
+        </div>
+      </div>
+
+      <div id="audioDropzone" class="dropzone">
+        <input id="audioInput" type="file" accept="audio/*,video/*" hidden />
+        <div class="dropzone-inner">
+          <div class="dz-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"></path>
+              <circle cx="6" cy="18" r="3"></circle>
+              <circle cx="18" cy="16" r="3"></circle>
+            </svg>
+          </div>
+          <div class="dz-title" id="audioFileName">Drag and drop any MP3, WAV, or Video (MP4/MOV) here</div>
+          <div class="dz-sub">Extracts sound from video files too - 100% local in your browser</div>
+        </div>
+      </div>
+
+      <div class="url-import-box">
+        <div class="url-input-row">
+          <input id="mediaUrlInput" type="url" placeholder="Paste YouTube, Instagram, Facebook, Snapchat, TikTok, or direct MP3/MP4 link..." />
+          <button id="fetchUrlBtn" class="btn btn-secondary" type="button">Scrape &amp; Analyze</button>
+        </div>
+        <details class="extractor-config">
+          <summary>Link Scraper Backend URL (for YouTube / Instagram / Facebook / Snapchat)</summary>
+          <div class="url-input-row" style="margin-top: 8px;">
+            <input id="extractorUrlInput" type="url" placeholder="https://your-ytdlp-server.onrender.com/extract-audio" />
+            <button id="saveExtractorBtn" class="btn btn-ghost" type="button">Save URL</button>
+          </div>
+          <div class="dz-sub" style="margin-top: 6px;">Deploy the included <code>extractor-server/</code> folder to Render/Railway (or run locally on port 8787) and paste its URL here.</div>
+        </details>
+        <div id="urlStatus" class="url-status hidden"></div>
+      </div>
+
+      <div id="analysisPanel" class="analysis-panel hidden">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">Tempo</span>
+            <strong id="statBpm">-- BPM</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Duration</span>
+            <strong id="statDuration">--s</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Clips Needed</span>
+            <strong id="statClips">--</strong>
+          </div>
+          <div class="stat-box highlight">
+            <span class="stat-label">Main Drop</span>
+            <strong id="statMainDrop">--s</strong>
+          </div>
+          <div class="stat-box highlight-pink">
+            <span class="stat-label">Climax Peak</span>
+            <strong id="statPeak">--s</strong>
+          </div>
+        </div>
+
+        <div class="wave-wrap">
+          <canvas id="waveCanvas" width="1000" height="150"></canvas>
+          <div class="wave-legend">
+            <span><i class="dot-full"></i> Full Audio</span>
+            <span><i class="dot-bass"></i> Sub-Bass (&lt;150Hz)</span>
+            <span><i class="dot-drop"></i> Detected Drop / Cut</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: CLIP SLOTS -->
+    <section id="slotsSection" class="card disabled-section">
+      <div class="card-header">
+        <div>
+          <span class="step-num">02</span>
+          <h2>Upload Clips Into Beat Slots</h2>
+        </div>
+        <div class="controls-row">
+          <input id="masterVideoInput" type="file" accept="video/*" hidden />
+          <button id="masterVideoBtn" class="btn btn-primary" type="button">Upload 1 Full Video &amp; Pick Timestamps</button>
+          <input id="bulkClipsInput" type="file" accept="video/*" multiple hidden />
+          <button id="bulkClipsBtn" class="btn btn-secondary" type="button">Bulk Upload &amp; Auto-Match Names</button>
+        </div>
+      </div>
+      <p class="hint">
+        Drop <strong>1 full video</strong> above and click any moment to auto-trim exact beat slices (e.g. 1.92s) directly into each slot - or upload separate clips below.
+      </p>
+
+      <!-- MASTER VIDEO TRIM & TIMESTAMP PICKER -->
+      <div id="masterStudioBox" class="master-box hidden">
+        <div class="master-grid">
+          <div class="master-player-col">
+            <video id="masterVideoPlayer" playsinline controls muted></video>
+            <div class="master-scrub-row">
+              <input id="masterScrub" type="range" min="0" max="10" step="0.02" value="0" />
+              <span id="masterTimeBadge" class="master-time">0.00s / 0.00s</span>
+            </div>
+            <div class="nudge-row">
+              <button class="btn btn-ghost btn-sm nudge-btn" data-delta="-0.5" type="button">-0.5s</button>
+              <button class="btn btn-ghost btn-sm nudge-btn" data-delta="-0.1" type="button">-0.1s</button>
+              <button id="previewSliceBtn" class="btn btn-secondary btn-sm" type="button">Preview Slice</button>
+              <button class="btn btn-ghost btn-sm nudge-btn" data-delta="0.1" type="button">+0.1s</button>
+              <button class="btn btn-ghost btn-sm nudge-btn" data-delta="0.5" type="button">+0.5s</button>
+            </div>
+          </div>
+          <div class="master-controls-col">
+            <div class="master-file-row">
+              <span id="masterFileName" class="master-filename">No full video loaded</span>
+              <button id="clearMasterBtn" class="btn btn-ghost btn-sm" type="button">Remove</button>
+            </div>
+            <label class="group-label" for="masterTargetSlot">Assign Timestamp To Beat Slot:</label>
+            <select id="masterTargetSlot" class="master-select"></select>
+            <button id="assignMasterBtn" class="btn btn-primary" type="button">
+              Use Current Timestamp -&gt; Assign Clip
+            </button>
+            <button id="autoFillMasterBtn" class="btn btn-secondary" type="button">
+              Auto-Fill All Remaining Slots Across Video
+            </button>
+            <div id="masterHelpNote" class="master-note">
+              Play or drag the timeline to your favorite scene, then click Assign. PhonkCut cuts exact slot duration automatically and jumps to the next slot.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="slotsGrid" class="slots-grid"></div>
+    </section>
+
+    <!-- STEP 3: VFX PRESETS, LIVE PREVIEW & EXPORT -->
+    <section id="studioSection" class="card disabled-section">
+      <div class="card-header">
+        <div>
+          <span class="step-num">03</span>
+          <h2>VFX Preset, Live Preview &amp; Export</h2>
+        </div>
+      </div>
+
+      <div class="studio-layout">
+        <div class="studio-controls">
+          <div class="control-group">
+            <label class="group-label">Aspect Ratio</label>
+            <div class="pill-group">
+              <button class="pill-btn active" data-ratio="9:16" type="button">9:16 Vertical</button>
+              <button class="pill-btn" data-ratio="16:9" type="button">16:9 Landscape</button>
+              <button class="pill-btn" data-ratio="1:1" type="button">1:1 Square</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">Export Resolution (Free)</label>
+            <div class="pill-group">
+              <button class="pill-btn active" data-quality="720p" type="button">720p (Fast)</button>
+              <button class="pill-btn" data-quality="1080p" type="button">1080p (Standard HD)</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <label class="group-label">Edit VFX Style (Works For Any Genre)</label>
+            <div class="preset-list">
+              <button class="preset-card active" data-style="aggressive" type="button">
+                <div class="preset-title">Aggressive Beat-Sync</div>
+                <div class="preset-desc">Best for Phonk, Trap, AMVs and Gaming - beat zoom punches, camera shake, impact flashes and RGB split.</div>
+              </button>
+              <button class="preset-card" data-style="clean" type="button">
+                <div class="preset-title">Clean &amp; Cinematic</div>
+                <div class="preset-desc">Best for Pop, Travel, Cars and Reels - smooth beat zooms, soft flashes and crisp contrast.</div>
+              </button>
+              <button class="preset-card" data-style="glitch" type="button">
+                <div class="preset-title">Dark Glitch / CRT</div>
+                <div class="preset-desc">Scanlines, slice-jitter glitch bursts on drops, heavy shake and deep dark grade.</div>
+              </button>
+            </div>
+          </div>
+
+          <div class="export-box">
+            <div class="export-meta">
+              <span id="exportQualityLabel">Output: <strong>720p | 30fps | Free &amp; Clean</strong></span>
+            </div>
+            <div class="export-actions">
+              <button id="previewBtn" class="btn btn-secondary" type="button">Play Live Preview</button>
+              <button id="exportBtn" class="btn btn-primary" type="button">Render &amp; Download MP4</button>
+            </div>
+            <div id="progressWrap" class="progress-wrap hidden">
+              <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+              <div id="progressText" class="progress-text">Preparing...</div>
+            </div>
+            <a id="downloadLink" class="btn btn-success hidden" download="phonk_edit.mp4">Save Rendered MP4</a>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div class="canvas-frame" id="canvasFrame">
+            <canvas id="previewCanvas" width="720" height="1280"></canvas>
+            <div id="previewOverlay" class="preview-overlay">
+              <span>Upload audio and clips to preview live</span>
+            </div>
+          </div>
+          <div class="time-readout" id="timeReadout">0.00s / 0.00s</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>PhonkCut Studio | 100% Free Beat-Sync Video Editor</span>
+  </footer>
+
+  <script>
+// --- beatAnalyzer.js ---
+/**
+ * PhonkCut Client-Side Audio Beat & Drop Analyzer
+ * Uses Web Audio API (OfflineAudioContext low-pass + RMS onset flux + autocorrelation BPM)
+ * to map phonk tracks into beat-synced clip slots and VFX cue points.
+ */
+
+async function analyzePhonkAudio(arrayBuffer, pacing = 'cinematic') {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const tempCtx = new AudioCtx();
+  const audioBuffer = await tempCtx.decodeAudioData(arrayBuffer.slice(0));
+  await tempCtx.close();
+
+  const sampleRate = audioBuffer.sampleRate;
+  const duration = audioBuffer.duration;
+  const length = audioBuffer.length;
+
+  // Mix down to mono
+  const mono = new Float32Array(length);
+  const numChannels = audioBuffer.numberOfChannels;
+  for (let c = 0; c < numChannels; c++) {
+    const ch = audioBuffer.getChannelData(c);
+    for (let i = 0; i < length; i++) {
+      mono[i] += ch[i] / numChannels;
+    }
+  }
+
+  // Render <150Hz low-pass sub-bass buffer for 808 / kick detection
+  const offlineCtx = new OfflineAudioContext(1, length, sampleRate);
+  const src = offlineCtx.createBufferSource();
+  const monoBuf = offlineCtx.createBuffer(1, length, sampleRate);
+  monoBuf.copyToChannel(mono, 0);
+  src.buffer = monoBuf;
+
+  const lowpass = offlineCtx.createBiquadFilter();
+  lowpass.type = 'lowpass';
+  lowpass.frequency.value = 150;
+  lowpass.Q.value = 0.707;
+
+  src.connect(lowpass);
+  lowpass.connect(offlineCtx.destination);
+  src.start(0);
+  const bassBuffer = await offlineCtx.startRendering();
+  const bass = bassBuffer.getChannelData(0);
+
+  // 10ms RMS energy frames
+  const hop = Math.max(1, Math.floor(sampleRate * 0.01));
+  const numFrames = Math.floor(length / hop);
+  const rmsFull = new Float32Array(numFrames);
+  const rmsBass = new Float32Array(numFrames);
+
+  for (let f = 0; f < numFrames; f++) {
+    const start = f * hop;
+    let sumF = 0;
+    let sumB = 0;
+    for (let k = 0; k < hop; k++) {
+      const vf = mono[start + k];
+      const vb = bass[start + k];
+      sumF += vf * vf;
+      sumB += vb * vb;
+    }
+    rmsFull[f] = Math.sqrt(sumF / hop);
+    rmsBass[f] = Math.sqrt(sumB / hop);
+  }
+
+  // Adaptively weight sub-bass vs full-spectrum onset so both bass-heavy (phonk/EDM/trap)
+  // and melodic/acoustic/pop/rock tracks detect crisp beat transients.
+  let sumBassEnergy = 0;
+  let sumFullEnergy = 0;
+  for (let f = 0; f < numFrames; f++) {
+    sumBassEnergy += rmsBass[f];
+    sumFullEnergy += rmsFull[f];
+  }
+  const bassRatio = sumBassEnergy / Math.max(0.001, sumFullEnergy);
+  const bassWeight = bassRatio < 0.35 ? 1.0 : 2.0;
+
+  const combined = new Float32Array(numFrames);
+  for (let f = 2; f < numFrames; f++) {
+    const prevB = (rmsBass[f - 1] + rmsBass[f - 2]) * 0.5;
+    const prevF = (rmsFull[f - 1] + rmsFull[f - 2]) * 0.5;
+    const diffB = Math.max(0, rmsBass[f] - prevB);
+    const diffF = Math.max(0, rmsFull[f] - prevF);
+    combined[f] = bassWeight * diffB + diffF;
+  }
+
+  // Estimate BPM (60 - 180 BPM) via autocorrelation
+  let bestBpm = 120;
+  let bestCorr = -1;
+  for (let bpm = 60; bpm <= 180; bpm += 0.5) {
+    const lag = Math.round((60 / bpm) * 100);
+    if (lag >= numFrames) continue;
+    let corr = 0;
+    const overlap = numFrames - lag;
+    for (let f = 0; f < overlap; f++) {
+      corr += combined[f] * combined[f + lag];
+    }
+    corr /= overlap;
+    if (corr > bestCorr) {
+      bestCorr = corr;
+      bestBpm = bpm;
+    }
+  }
+
+  // Peak picking with non-maximum suppression (0.22s window)
+  let maxOnset = 0;
+  let maxBass = 0;
+  for (let f = 0; f < numFrames; f++) {
+    if (combined[f] > maxOnset) maxOnset = combined[f];
+    if (rmsBass[f] > maxBass) maxBass = rmsBass[f];
+  }
+
+  const threshold = Math.max(0.025, maxOnset * 0.12);
+  const rawPeaks = [];
+  for (let f = 2; f < numFrames - 2; f++) {
+    if (
+      combined[f] > threshold &&
+      combined[f] >= combined[f - 1] &&
+      combined[f] >= combined[f + 1]
+    ) {
+      rawPeaks.push({
+        frame: f,
+        time: +(f * 0.01).toFixed(2),
+        score: combined[f],
+        bass: rmsBass[f],
+        full: rmsFull[f],
+      });
+    }
+  }
+
+  rawPeaks.sort((a, b) => b.score - a.score);
+  const kept = [];
+  for (const p of rawPeaks) {
+    if (!kept.some((k) => Math.abs(p.time - k.time) < 0.22)) {
+      kept.push(p);
+    }
+  }
+  kept.sort((a, b) => a.time - b.time);
+
+  // Normalize beat intensities (0..1)
+  const normMaxScore = kept.reduce((m, p) => Math.max(m, p.score), 0.001);
+  const normMaxBass = Math.max(0.001, maxBass);
+  const beats = kept.map((p) => {
+    const intensity = Math.min(1, 0.55 * (p.score / normMaxScore) + 0.45 * (p.bass / normMaxBass));
+    return {
+      time: p.time,
+      score: p.score,
+      bass: p.bass,
+      full: p.full,
+      intensity: +intensity.toFixed(3),
+      isHeavy: intensity >= 0.58,
+      isDrop: false,
+      isPeak: false,
+    };
+  });
+
+  // Downsample bass/full energy to 40ms bins for waveform visualization
+  const binFrames = 4;
+  const energyBins = [];
+  for (let f = 0; f < numFrames; f += binFrames) {
+    const end = Math.min(f + binFrames, numFrames);
+    let sF = 0;
+    let sB = 0;
+    for (let j = f; j < end; j++) {
+      sF += rmsFull[j];
+      sB += rmsBass[j];
+    }
+    const cnt = end - f;
+    energyBins.push({
+      time: +(f * 0.01).toFixed(2),
+      full: +(sF / cnt).toFixed(4),
+      bass: +(sB / cnt / normMaxBass).toFixed(4),
+    });
+  }
+
+  const { slots, vfxCues, summary } = buildPhonkPlan({
+    duration,
+    bpm: bestBpm,
+    beats,
+    rmsBass,
+    rmsFull,
+    normMaxBass,
+    numFrames,
+    pacing,
+  });
+
+  return {
+    audioBuffer,
+    duration: +duration.toFixed(3),
+    bpm: bestBpm,
+    beatSec: +(60 / bestBpm).toFixed(3),
+    beats,
+    energyBins,
+    slots,
+    vfxCues,
+    summary,
+  };
+}
+
+function buildPhonkPlan({ duration, bpm, beats, rmsBass, rmsFull, normMaxBass, numFrames, pacing }) {
+  // Identify 0.25s windows of energy (blend bass + full energy for non-bass-heavy genres)
+  let maxFull = 0.001;
+  for (let f = 0; f < numFrames; f++) {
+    if (rmsFull[f] > maxFull) maxFull = rmsFull[f];
+  }
+  const winFrames = 25;
+  const windows = [];
+  for (let f = 0; f < numFrames; f += winFrames) {
+    const end = Math.min(f + winFrames, numFrames);
+    let sumB = 0;
+    let sumF = 0;
+    for (let j = f; j < end; j++) {
+      sumB += rmsBass[j];
+      sumF += rmsFull[j];
+    }
+    const bNorm = sumB / (end - f) / normMaxBass;
+    const fNorm = sumF / (end - f) / maxFull;
+    windows.push({
+      time: +(f * 0.01).toFixed(2),
+      bassNorm: 0.65 * bNorm + 0.35 * fNorm,
+    });
+  }
+
+  // Find loudest bass peak window (climax)
+  let peakWinIdx = 0;
+  for (let i = 1; i < windows.length; i++) {
+    if (windows[i].bassNorm > windows[peakWinIdx].bassNorm) peakWinIdx = i;
+  }
+  const peakTime = windows[peakWinIdx]?.time ?? duration * 0.7;
+
+  // Detect significant low-bass break / buildup dip (at least 1.0s of < 0.28 normalized bass after initial intro)
+  let breakStart = null;
+  let breakEnd = null;
+  let runStart = null;
+  for (let i = 1; i < windows.length - 2; i++) {
+    if (windows[i].bassNorm < 0.26) {
+      if (runStart === null) runStart = windows[i].time;
+    } else {
+      if (runStart !== null && windows[i].time - runStart >= 1.0) {
+        breakStart = runStart;
+        breakEnd = windows[i].time;
+        break;
+      }
+      runStart = null;
+    }
+  }
+
+  // Snap breakEnd to nearest strong beat within +-0.25s (that's the Main Drop!)
+  let mainDropTime = breakEnd;
+  if (mainDropTime !== null) {
+    const near = beats.find((b) => Math.abs(b.time - mainDropTime) <= 0.25 && b.intensity >= 0.45);
+    if (near) mainDropTime = near.time;
+  } else {
+    // Fallback for nonstop-bass tracks: pick biggest heavy beat in middle 25%-65%
+    const midBeats = beats.filter((b) => b.time >= duration * 0.25 && b.time <= duration * 0.65);
+    midBeats.sort((a, b) => b.intensity - a.intensity);
+    mainDropTime = midBeats[0]?.time ?? +(duration * 0.42).toFixed(2);
+  }
+
+  // Find climax/final drop near peakTime (or after a second mini-dip)
+  let finalDropTime = null;
+  if (duration - mainDropTime >= 3.2) {
+    const afterMain = windows.filter((w) => w.time > mainDropTime + 1.5 && w.time < duration - 1.2);
+    const miniDip = afterMain.find((w) => w.bassNorm < 0.34);
+    if (miniDip) {
+      const nextKick = beats.find((b) => b.time > miniDip.time && b.intensity >= 0.5);
+      if (nextKick) finalDropTime = nextKick.time;
+    }
+    if (!finalDropTime) {
+      const lateBeats = beats.filter((b) => b.time >= mainDropTime + 2.0 && b.time <= duration - 1.0);
+      lateBeats.sort((a, b) => b.intensity - a.intensity);
+      finalDropTime = lateBeats[0]?.time ?? +(mainDropTime + (duration - mainDropTime) * 0.5).toFixed(2);
+    }
+  }
+
+  // Build cut boundaries based on pacing ('cinematic' vs 'fast')
+  const boundaries = [0];
+  const addCut = (t) => {
+    const val = +t.toFixed(2);
+    if (val > 0.25 && val < duration - 0.25 && boundaries.every((b) => Math.abs(b - val) >= 0.28)) {
+      boundaries.push(val);
+    }
+  };
+
+  // Intro cuts before breakStart (or before mainDropTime)
+  const introLimit = breakStart ?? mainDropTime;
+  const introBeats = beats.filter((b) => b.time > 0.45 && b.time <= introLimit + 0.05 && b.intensity >= 0.48);
+
+  if (pacing === 'fast') {
+    beats.forEach((b) => {
+      if (breakStart && b.time > breakStart + 0.15 && b.time < mainDropTime - 0.15) return; // keep buildup unbroken
+      if (b.intensity >= 0.45) addCut(b.time);
+    });
+  } else {
+    // Cinematic: intro punches + unbroken buildup + 2 cuts per drop section
+    introBeats.slice(0, 3).forEach((b) => addCut(b.time));
+    if (breakStart && breakStart > 0.8) addCut(breakStart);
+    addCut(mainDropTime);
+
+    const dropEnd = finalDropTime ?? duration;
+    const midMain = mainDropTime + (dropEnd - mainDropTime) * 0.48;
+    const midMainBeat = beats.find((b) => Math.abs(b.time - midMain) <= 0.45 && b.intensity >= 0.45);
+    if (midMainBeat) addCut(midMainBeat.time);
+
+    if (finalDropTime) {
+      addCut(finalDropTime);
+      const midFinal = finalDropTime + (duration - finalDropTime) * 0.48;
+      const midFinalBeat = beats.find((b) => Math.abs(b.time - midFinal) <= 0.45 && b.intensity >= 0.45);
+      if (midFinalBeat) addCut(midFinalBeat.time);
+    }
+  }
+
+  boundaries.push(+duration.toFixed(3));
+  boundaries.sort((a, b) => a - b);
+
+  // Merge tiny accidental sliver (<0.28s) except intentional intro3 punch
+  const cleanBounds = [boundaries[0]];
+  for (let i = 1; i < boundaries.length; i++) {
+    const prev = cleanBounds[cleanBounds.length - 1];
+    if (boundaries[i] - prev < 0.26 && i < boundaries.length - 1) continue;
+    cleanBounds.push(boundaries[i]);
+  }
+  if (cleanBounds[cleanBounds.length - 1] < duration - 0.05) {
+    cleanBounds[cleanBounds.length - 1] = +duration.toFixed(3);
+  }
+
+  // Label each segment semantically
+  let introIdx = 1;
+  let mainIdx = 1;
+  let finalIdx = 1;
+
+  const slots = [];
+  for (let i = 0; i < cleanBounds.length - 1; i++) {
+    const start = cleanBounds[i];
+    const end = cleanBounds[i + 1];
+    const dur = +(end - start).toFixed(2);
+    const mid = (start + end) / 2;
+
+    let role = 'drop';
+    let label = '';
+    let suggestion = '';
+
+    const isBuildup =
+      breakStart !== null && start >= breakStart - 0.15 && end <= mainDropTime + 0.15 && dur >= 1.0;
+
+    if (isBuildup) {
+      role = 'buildup';
+      label = 'buildup';
+      suggestion = `Slow-motion tension clip (${dur}s) - smooth zoom ramp into ${mainDropTime.toFixed(2)}s drop.`;
+    } else if (start < (breakStart ?? mainDropTime) - 0.1) {
+      role = 'intro';
+      label = `intro${introIdx++}`;
+      suggestion = `Quick intro punch (${dur}s) - hook frame or flash cut synced to beat.`;
+    } else if (finalDropTime && start >= finalDropTime - 0.1) {
+      role = 'climax';
+      const isPeakSlot = finalIdx === 1;
+      label = `finaldrop${finalIdx++}`;
+      suggestion = isPeakSlot
+        ? `PUT YOUR BEST CLIP HERE (${dur}s) - hits peak bass around ${peakTime.toFixed(2)}s!`
+        : `High-energy closer (${dur}s) with clean outro fade.`;
+    } else {
+      role = 'drop';
+      label = `maindrop${mainIdx++}`;
+      suggestion = `Heavy action clip (${dur}s) - beat-synced shakes, impact flash & RGB split.`;
+    }
+
+    const slotBeats = beats.filter((b) => b.time >= start && b.time < end);
+    slots.push({
+      index: i,
+      id: label,
+      role,
+      start: +start.toFixed(2),
+      end: +end.toFixed(2),
+      duration: dur,
+      beats: slotBeats,
+      suggestion,
+    });
+  }
+
+  // Build VFX Cue list from detected beats
+  const vfxCues = beats.map((b) => {
+    const nearMain = Math.abs(b.time - mainDropTime) <= 0.12;
+    const nearFinal = finalDropTime && Math.abs(b.time - finalDropTime) <= 0.15;
+    const nearPeak = Math.abs(b.time - peakTime) <= 0.28;
+    const isDrop = nearMain || nearFinal;
+    if (isDrop) b.isDrop = true;
+    if (nearPeak) b.isPeak = true;
+
+    const strength = isDrop || nearPeak ? 1.0 : b.intensity;
+    return {
+      time: b.time,
+      strength: +strength.toFixed(2),
+      isDrop,
+      isPeak: nearPeak,
+      zoomAmp: +(0.05 + strength * 0.12).toFixed(3),
+      shakePx: Math.round(14 + strength * 32),
+      flashAmp: +(0.12 + strength * 0.30).toFixed(2),
+      rgbShiftPx: isDrop || nearPeak ? 18 : b.isHeavy ? 10 : 0,
+    };
+  });
+
+  const summary = {
+    bpm: Math.round(bpm),
+    duration: +duration.toFixed(2),
+    clipCount: slots.length,
+    mainDropTime: +mainDropTime.toFixed(2),
+    finalDropTime: finalDropTime ? +finalDropTime.toFixed(2) : null,
+    peakTime: +peakTime.toFixed(2),
+    hasBuildup: slots.some((s) => s.role === 'buildup'),
+  };
+
+  return { slots, vfxCues, summary };
+}
+
+// --- renderer.js ---
+/**
+ * PhonkCut WebGL2 VFX Engine + WebCodecs MP4 Renderer
+ * Renders beat-synced zoom, damped camera shake, impact flashes, RGB split,
+ * color grading, and freemium watermark in real-time and offline MP4 export.
+ */
+
+const VERT_SRC = `#version 300 es
+in vec2 a_pos;
+out vec2 v_uv;
+void main() {
+  v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+  gl_Position = vec4(a_pos, 0.0, 1.0);
+}`;
+
+const FRAG_SRC = `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 outColor;
+
+uniform sampler2D u_tex;
+uniform vec2 u_srcSize;
+uniform vec2 u_dstSize;
+uniform float u_zoom;
+uniform vec2 u_shake;      // normalized UV offset
+uniform float u_rgbShift;  // normalized UV horizontal shift
+uniform float u_flash;     // brightness boost
+uniform float u_contrast;
+uniform float u_saturation;
+uniform float u_vignette;
+uniform float u_glitch;    // 0..1 scanline/slice amount
+uniform float u_time;
+
+// Cover-fit UV mapping (matches CSS object-fit: cover)
+vec2 coverUv(vec2 uv) {
+  float srcAspect = u_srcSize.x / max(1.0, u_srcSize.y);
+  float dstAspect = u_dstSize.x / max(1.0, u_dstSize.y);
+  vec2 scale = vec2(1.0);
+  if (srcAspect > dstAspect) {
+    scale.x = dstAspect / srcAspect;
+  } else {
+    scale.y = srcAspect / dstAspect;
+  }
+  return (uv - 0.5) * scale + 0.5;
+}
+
+float hash(float n) {
+  return fract(sin(n) * 43758.5453123);
+}
+
+void main() {
+  vec2 uv = (v_uv - 0.5) / u_zoom + 0.5 + u_shake;
+
+  // Optional Pro glitch horizontal slice offset
+  if (u_glitch > 0.01) {
+    float band = floor(v_uv.y * 28.0);
+    float rnd = hash(band + floor(u_time * 30.0));
+    if (rnd > 0.78) {
+      uv.x += (rnd - 0.89) * 0.08 * u_glitch;
+    }
+  }
+
+  vec2 cUv = clamp(coverUv(uv), 0.001, 0.999);
+  vec2 cUvR = clamp(coverUv(uv + vec2(u_rgbShift, u_rgbShift * 0.25)), 0.001, 0.999);
+  vec2 cUvB = clamp(coverUv(uv - vec2(u_rgbShift, u_rgbShift * 0.25)), 0.001, 0.999);
+
+  float r = texture(u_tex, cUvR).r;
+  float g = texture(u_tex, cUv).g;
+  float b = texture(u_tex, cUvB).b;
+  vec3 col = vec3(r, g, b);
+
+  // Subtle scanlines on glitch preset
+  if (u_glitch > 0.01) {
+    float scan = 0.92 + 0.08 * sin(v_uv.y * u_dstSize.y * 1.2);
+    col *= scan;
+  }
+
+  // Contrast & saturation
+  col = (col - 0.5) * u_contrast + 0.5;
+  float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(vec3(lum), col, u_saturation);
+
+  // Impact flash / fade dip
+  col += vec3(u_flash);
+
+  // Edge vignette
+  vec2 dist = v_uv - 0.5;
+  float vig = 1.0 - dot(dist, dist) * u_vignette;
+  col *= clamp(vig, 0.2, 1.0);
+
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+function getDimensions(ratio, quality = '720p') {
+  const shortSide = quality === '1080p' ? 1080 : 720;
+  if (ratio === '16:9') {
+    const h = shortSide;
+    const w = Math.round((shortSide * 16) / 9 / 2) * 2;
+    return { width: w, height: h };
+  }
+  if (ratio === '1:1') {
+    return { width: shortSide, height: shortSide };
+  }
+  // 9:16 default
+  const w = shortSide;
+  const h = Math.round((shortSide * 16) / 9 / 2) * 2;
+  return { width: w, height: h };
+}
+
+/**
+ * Evaluates beat-synced VFX parameters at timestamp t (seconds).
+ */
+function evaluateVfxAtTime(t, analysis, style) {
+  const { vfxCues, slots, duration } = analysis;
+
+  // Base zoom gives room for shake without clipping edges
+  let zoom = style === 'clean' ? 1.015 : 1.03;
+  let shakeX = 0;
+  let shakeY = 0;
+  let flash = 0;
+  let rgbShiftPx = 0;
+  let glitch = 0;
+
+  // Buildup continuous tension zoom
+  const buildupSlot = slots.find((s) => s.role === 'buildup');
+  if (buildupSlot && t >= buildupSlot.start && t <= buildupSlot.end) {
+    const p = (t - buildupSlot.start) / Math.max(0.1, buildupSlot.duration);
+    zoom += 0.1 * p;
+  }
+
+  // Beat-triggered pulses (exponential decay)
+  for (const cue of vfxCues) {
+    const dt = t - cue.time;
+    if (dt >= 0 && dt < 0.35) {
+      const zScale = style === 'clean' ? 0.6 : 1.0;
+      zoom += cue.zoomAmp * zScale * Math.exp(-12 * dt);
+
+      if (style !== 'clean' && dt < 0.28) {
+        const sScale = style === 'glitch' ? 1.25 : 1.0;
+        const env = Math.exp(-13 * dt);
+        shakeX += cue.shakePx * sScale * env * Math.sin(92 * dt);
+        shakeY += cue.shakePx * 0.85 * sScale * env * Math.sin(78 * dt);
+      }
+
+      if (dt < 0.22) {
+        const fScale = style === 'clean' ? 0.45 : 1.0;
+        flash += cue.flashAmp * fScale * Math.exp(-16 * dt);
+      }
+
+      if (style !== 'clean' && cue.rgbShiftPx > 0 && dt < 0.14) {
+        rgbShiftPx = Math.max(rgbShiftPx, cue.rgbShiftPx * (1 - dt / 0.14));
+      }
+
+      if (style === 'glitch' && dt < 0.18) {
+        glitch = Math.max(glitch, cue.strength * (1 - dt / 0.18));
+      }
+    }
+  }
+
+  // Subtle dark outro fade over final 0.4s
+  if (t > duration - 0.4) {
+    const outP = Math.min(1, (t - (duration - 0.4)) / 0.4);
+    flash -= 0.65 * outP;
+  }
+
+  return {
+    zoom,
+    shakeX,
+    shakeY,
+    flash,
+    rgbShiftPx,
+    glitch,
+    contrast: style === 'clean' ? 1.08 : style === 'glitch' ? 1.22 : 1.16,
+    saturation: style === 'clean' ? 1.08 : style === 'glitch' ? 1.22 : 1.15,
+    vignette: style === 'clean' ? 0.85 : style === 'glitch' ? 1.65 : 1.35,
+  };
+}
+
+class PhonkWebGLRenderer {
+  constructor(width, height) {
+    this.width = width;
+    this.height = height;
+
+    this.glCanvas = document.createElement('canvas');
+    this.glCanvas.width = width;
+    this.glCanvas.height = height;
+
+    this.outCanvas = document.createElement('canvas');
+    this.outCanvas.width = width;
+    this.outCanvas.height = height;
+    this.ctx2d = this.outCanvas.getContext('2d');
+
+    const gl = this.glCanvas.getContext('webgl2', { preserveDrawingBuffer: true });
+    if (!gl) throw new Error('WebGL2 is not supported in this browser.');
+    this.gl = gl;
+
+    this.program = this._createProgram(VERT_SRC, FRAG_SRC);
+    this.tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]),
+      gl.STATIC_DRAW
+    );
+
+    const loc = gl.getAttribLocation(this.program, 'a_pos');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    this.u = {
+      srcSize: gl.getUniformLocation(this.program, 'u_srcSize'),
+      dstSize: gl.getUniformLocation(this.program, 'u_dstSize'),
+      zoom: gl.getUniformLocation(this.program, 'u_zoom'),
+      shake: gl.getUniformLocation(this.program, 'u_shake'),
+      rgbShift: gl.getUniformLocation(this.program, 'u_rgbShift'),
+      flash: gl.getUniformLocation(this.program, 'u_flash'),
+      contrast: gl.getUniformLocation(this.program, 'u_contrast'),
+      saturation: gl.getUniformLocation(this.program, 'u_saturation'),
+      vignette: gl.getUniformLocation(this.program, 'u_vignette'),
+      glitch: gl.getUniformLocation(this.program, 'u_glitch'),
+      time: gl.getUniformLocation(this.program, 'u_time'),
+    };
+  }
+
+  resize(width, height) {
+    if (this.width === width && this.height === height) return;
+    this.width = width;
+    this.height = height;
+    this.glCanvas.width = width;
+    this.glCanvas.height = height;
+    this.outCanvas.width = width;
+    this.outCanvas.height = height;
+    this.gl.viewport(0, 0, width, height);
+  }
+
+  _compileShader(type, src) {
+    const gl = this.gl;
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+      throw new Error(gl.getShaderInfoLog(s));
+    }
+    return s;
+  }
+
+  _createProgram(vs, fs) {
+    const gl = this.gl;
+    const p = gl.createProgram();
+    gl.attachShader(p, this._compileShader(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, this._compileShader(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error(gl.getProgramInfoLog(p));
+    }
+    gl.useProgram(p);
+    return p;
+  }
+
+  renderFrame(sourceEl, srcW, srcH, vfx, t, targetCanvas = null) {
+    const gl = this.gl;
+    gl.viewport(0, 0, this.width, this.height);
+    gl.useProgram(this.program);
+
+    gl.bindTexture(gl.TEXTURE_2D, this.tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceEl);
+
+    gl.uniform2f(this.u.srcSize, srcW, srcH);
+    gl.uniform2f(this.u.dstSize, this.width, this.height);
+    gl.uniform1f(this.u.zoom, vfx.zoom);
+    gl.uniform2f(this.u.shake, vfx.shakeX / this.width, vfx.shakeY / this.height);
+    gl.uniform1f(this.u.rgbShift, vfx.rgbShiftPx / this.width);
+    gl.uniform1f(this.u.flash, vfx.flash);
+    gl.uniform1f(this.u.contrast, vfx.contrast);
+    gl.uniform1f(this.u.saturation, vfx.saturation);
+    gl.uniform1f(this.u.vignette, vfx.vignette);
+    gl.uniform1f(this.u.glitch, vfx.glitch);
+    gl.uniform1f(this.u.time, t);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    const dst = targetCanvas || this.outCanvas;
+    const ctx = targetCanvas ? targetCanvas.getContext('2d') : this.ctx2d;
+    ctx.drawImage(this.glCanvas, 0, 0, dst.width, dst.height);
+
+    return dst;
+  }
+}
+
+function seekVideo(video, targetTime) {
+  return new Promise((resolve) => {
+    const clamped = Math.max(0, Math.min(targetTime, Math.max(0.01, (video.duration || 1) - 0.02)));
+    if (Math.abs(video.currentTime - clamped) < 0.008) {
+      resolve();
+      return;
+    }
+    const onSeeked = () => {
+      video.removeEventListener('seeked', onSeeked);
+      resolve();
+    };
+    video.addEventListener('seeked', onSeeked, { once: true });
+    video.currentTime = clamped;
+  });
+}
+
+function makeFallbackCard(width, height, slot) {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, '#12081c');
+  grad.addColorStop(1, '#09090f');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = '#00ff88';
+  ctx.font = `800 ${Math.round(width * 0.065)}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(slot.id.toUpperCase(), width / 2, height / 2 - 12);
+
+  ctx.fillStyle = '#a1a1aa';
+  ctx.font = `500 ${Math.round(width * 0.034)}px Inter, system-ui, sans-serif`;
+  ctx.fillText(`Upload clip (${slot.duration}s)`, width / 2, height / 2 + 28);
+  return c;
+}
+
+/**
+ * Exports a frame-accurate MP4 using WebCodecs + mp4-muxer,
+ * with automatic MediaRecorder fallback for unsupported browsers.
+ */
+async function exportPhonkVideo({
+  analysis,
+  slotClips,
+  ratio,
+  style,
+  quality = '720p',
+  onProgress,
+}) {
+  const { width, height } = getDimensions(ratio, quality);
+  const fps = 30;
+  const renderer = new PhonkWebGLRenderer(width, height);
+
+  // Load dedicated detached <video> elements (reusing 1 element per unique URL for Master Video RAM efficiency)
+  const videoPool = new Map();
+  const sharedByUrl = new Map();
+  for (const slot of analysis.slots) {
+    const clip = slotClips.get(slot.id);
+    if (clip?.url) {
+      let v = sharedByUrl.get(clip.url);
+      if (!v) {
+        v = document.createElement('video');
+        v.muted = true;
+        v.playsInline = true;
+        v.preload = 'auto';
+        v.src = clip.url;
+        await new Promise((res, rej) => {
+          v.onloadeddata = () => res();
+          v.onerror = () => rej(new Error(`Failed to load clip for ${slot.id}`));
+        });
+        sharedByUrl.set(clip.url, v);
+      }
+      videoPool.set(slot.id, { video: v, startOffset: clip.startOffset || 0 });
+    }
+  }
+
+  // Check WebCodecs support
+  if (typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined') {
+    try {
+      return await exportWithWebCodecs({
+        analysis,
+        videoPool,
+        renderer,
+        width,
+        height,
+        fps,
+        style,
+        quality,
+        onProgress,
+      });
+    } catch (err) {
+      console.warn('WebCodecs export failed, falling back to MediaRecorder:', err);
+    }
+  }
+
+  return await exportWithMediaRecorder({
+    analysis,
+    videoPool,
+    renderer,
+    width,
+    height,
+    fps,
+    style,
+    quality,
+    onProgress,
+  });
+}
+
+async function exportWithWebCodecs({
+  analysis,
+  videoPool,
+  renderer,
+  width,
+  height,
+  fps,
+  style,
+  quality,
+  onProgress,
+}) {
+  const { Muxer, ArrayBufferTarget } = await import(
+    'https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.mjs'
+  );
+
+  const audioBuf = analysis.audioBuffer;
+  const sampleRate = audioBuf.sampleRate;
+  const channels = Math.min(2, audioBuf.numberOfChannels);
+
+  const target = new ArrayBufferTarget();
+  const muxer = new Muxer({
+    target,
+    video: {
+      codec: 'avc',
+      width,
+      height,
+    },
+    audio: {
+      codec: 'aac',
+      numberOfChannels: channels,
+      sampleRate,
+    },
+    fastStart: 'in-memory',
+  });
+
+  const videoEncoder = new VideoEncoder({
+    output: (chunk, meta) => muxer.addVideoChunk(chunk, meta),
+    error: (e) => {
+      throw e;
+    },
+  });
+
+  videoEncoder.configure({
+    codec: 'avc1.640028',
+    width,
+    height,
+    bitrate: quality === '1080p' ? 7_500_000 : 4_500_000,
+    framerate: fps,
+  });
+
+  const audioEncoder = new AudioEncoder({
+    output: (chunk, meta) => muxer.addAudioChunk(chunk, meta),
+    error: (e) => {
+      throw e;
+    },
+  });
+
+  audioEncoder.configure({
+    codec: 'mp4a.40.2',
+    numberOfChannels: channels,
+    sampleRate,
+    bitrate: 192_000,
+  });
+
+  // Encode audio in 1024-sample chunks
+  onProgress?.(0.05, 'Encoding audio track...');
+  const totalSamples = audioBuf.length;
+  const chunkFrames = 1024;
+  for (let offset = 0; offset < totalSamples; offset += chunkFrames) {
+    const count = Math.min(chunkFrames, totalSamples - offset);
+    const planar = new Float32Array(count * channels);
+    for (let c = 0; c < channels; c++) {
+      const chData = audioBuf.getChannelData(c);
+      planar.set(chData.subarray(offset, offset + count), c * count);
+    }
+    const audioData = new AudioData({
+      format: 'f32-planar',
+      sampleRate,
+      numberOfFrames: count,
+      numberOfChannels: channels,
+      timestamp: Math.round((offset / sampleRate) * 1_000_000),
+      data: planar,
+    });
+    audioEncoder.encode(audioData);
+    audioData.close();
+  }
+  await audioEncoder.flush();
+
+  // Pre-build fallback canvases for any unfilled slots
+  const fallbacks = new Map();
+  for (const s of analysis.slots) {
+    if (!videoPool.has(s.id)) {
+      fallbacks.set(s.id, makeFallbackCard(width, height, s));
+    }
+  }
+
+  const totalFrames = Math.ceil(analysis.duration * fps);
+  const frameUs = Math.round(1_000_000 / fps);
+
+  for (let f = 0; f < totalFrames; f++) {
+    const t = f / fps;
+    const slot =
+      analysis.slots.find((s) => t >= s.start && t < s.end) ||
+      analysis.slots[analysis.slots.length - 1];
+
+    const entry = videoPool.get(slot.id);
+    let srcEl;
+    let srcW;
+    let srcH;
+
+    if (entry) {
+      const v = entry.video;
+      const availDur = Math.max(0.05, (v.duration || slot.duration) - entry.startOffset);
+      const localT = Math.max(0, t - slot.start);
+      const speed = availDur < slot.duration ? availDur / Math.max(0.05, slot.duration) : 1.0;
+      await seekVideo(v, entry.startOffset + localT * speed);
+      srcEl = v;
+      srcW = v.videoWidth || width;
+      srcH = v.videoHeight || height;
+    } else {
+      srcEl = fallbacks.get(slot.id);
+      srcW = width;
+      srcH = height;
+    }
+
+    const vfx = evaluateVfxAtTime(t, analysis, style);
+    const frameCanvas = renderer.renderFrame(srcEl, srcW, srcH, vfx, t);
+
+    const frame = new VideoFrame(frameCanvas, {
+      timestamp: f * frameUs,
+      duration: frameUs,
+    });
+    videoEncoder.encode(frame, { keyFrame: f % fps === 0 });
+    frame.close();
+
+    if (f % 4 === 0) {
+      onProgress?.(0.08 + 0.88 * (f / totalFrames), `Rendering frame ${f + 1}/${totalFrames}...`);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+
+  onProgress?.(0.98, 'Finalizing MP4 container...');
+  await videoEncoder.flush();
+  videoEncoder.close();
+  audioEncoder.close();
+  muxer.finalize();
+
+  return {
+    blob: new Blob([target.buffer], { type: 'video/mp4' }),
+    ext: 'mp4',
+  };
+}
+
+async function exportWithMediaRecorder({
+  analysis,
+  videoPool,
+  renderer,
+  width,
+  height,
+  fps,
+  style,
+  quality,
+  onProgress,
+}) {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AudioCtx();
+  const dest = ctx.createMediaStreamDestination();
+  const src = ctx.createBufferSource();
+  src.buffer = analysis.audioBuffer;
+  src.connect(dest);
+
+  const canvasStream = renderer.outCanvas.captureStream(fps);
+  const combined = new MediaStream([
+    ...canvasStream.getVideoTracks(),
+    ...dest.stream.getAudioTracks(),
+  ]);
+
+  const mimeType = MediaRecorder.isTypeSupported('video/mp4')
+    ? 'video/mp4'
+    : 'video/webm;codecs=vp9,opus';
+  const recorder = new MediaRecorder(combined, {
+    mimeType,
+    videoBitsPerSecond: quality === '1080p' ? 7_500_000 : 4_500_000,
+  });
+
+  const chunks = [];
+  recorder.ondataavailable = (e) => {
+    if (e.data.size > 0) chunks.push(e.data);
+  };
+
+  const done = new Promise((resolve) => {
+    recorder.onstop = () => {
+      resolve({
+        blob: new Blob(chunks, { type: mimeType }),
+        ext: mimeType.includes('mp4') ? 'mp4' : 'webm',
+      });
+    };
+  });
+
+  const fallbacks = new Map();
+  for (const s of analysis.slots) {
+    if (!videoPool.has(s.id)) fallbacks.set(s.id, makeFallbackCard(width, height, s));
+  }
+
+  recorder.start();
+  src.start(0);
+  const startMs = performance.now();
+
+  while (true) {
+    const t = (performance.now() - startMs) / 1000;
+    if (t >= analysis.duration) break;
+    const slot =
+      analysis.slots.find((s) => t >= s.start && t < s.end) ||
+      analysis.slots[analysis.slots.length - 1];
+    const entry = videoPool.get(slot.id);
+    if (entry) {
+      const v = entry.video;
+      const availDur = Math.max(0.05, (v.duration || slot.duration) - entry.startOffset);
+      const localT = t - slot.start;
+      const speed = availDur < slot.duration ? availDur / Math.max(0.05, slot.duration) : 1.0;
+      await seekVideo(v, entry.startOffset + localT * speed);
+      renderer.renderFrame(v, v.videoWidth || width, v.videoHeight || height, evaluateVfxAtTime(t, analysis, style), t);
+    } else {
+      renderer.renderFrame(fallbacks.get(slot.id), width, height, evaluateVfxAtTime(t, analysis, style), t);
+    }
+    onProgress?.(Math.min(0.97, t / analysis.duration), `Recording real-time (${t.toFixed(1)}s / ${analysis.duration}s)...`);
+    await new Promise((r) => requestAnimationFrame(r));
+  }
+
+  recorder.stop();
+  src.stop();
+  await ctx.close();
+  return await done;
+}
+
+// --- app.js ---
+
+const state = {
+  audioArrayBuffer: null,
+  audioFileName: '',
+  analysis: null,
+  pacing: 'cinematic',
+  ratio: '9:16',
+  quality: '720p',
+  style: 'aggressive',
+  slotClips: new Map(), // slotId -> { file, url, videoEl, duration, startOffset, fromMaster }
+  masterVideo: null, // { file, url, duration }
+  masterSliceTimer: null,
+  isPlaying: false,
+  playCtx: null,
+  playSource: null,
+  playStartTime: 0,
+  rafId: null,
+  previewRenderer: null,
+};
+
+// DOM refs
+const audioDropzone = document.getElementById('audioDropzone');
+const audioInput = document.getElementById('audioInput');
+const audioFileNameEl = document.getElementById('audioFileName');
+const demoAudioBtn = document.getElementById('demoAudioBtn');
+const mediaUrlInput = document.getElementById('mediaUrlInput');
+const fetchUrlBtn = document.getElementById('fetchUrlBtn');
+const extractorUrlInput = document.getElementById('extractorUrlInput');
+const saveExtractorBtn = document.getElementById('saveExtractorBtn');
+const urlStatus = document.getElementById('urlStatus');
+const analysisPanel = document.getElementById('analysisPanel');
+const waveCanvas = document.getElementById('waveCanvas');
+const slotsSection = document.getElementById('slotsSection');
+const studioSection = document.getElementById('studioSection');
+const slotsGrid = document.getElementById('slotsGrid');
+const masterVideoInput = document.getElementById('masterVideoInput');
+const masterVideoBtn = document.getElementById('masterVideoBtn');
+const masterStudioBox = document.getElementById('masterStudioBox');
+const masterVideoPlayer = document.getElementById('masterVideoPlayer');
+const masterScrub = document.getElementById('masterScrub');
+const masterTimeBadge = document.getElementById('masterTimeBadge');
+const masterFileName = document.getElementById('masterFileName');
+const clearMasterBtn = document.getElementById('clearMasterBtn');
+const masterTargetSlot = document.getElementById('masterTargetSlot');
+const assignMasterBtn = document.getElementById('assignMasterBtn');
+const autoFillMasterBtn = document.getElementById('autoFillMasterBtn');
+const previewSliceBtn = document.getElementById('previewSliceBtn');
+const masterHelpNote = document.getElementById('masterHelpNote');
+const bulkClipsInput = document.getElementById('bulkClipsInput');
+const bulkClipsBtn = document.getElementById('bulkClipsBtn');
+const previewCanvas = document.getElementById('previewCanvas');
+const canvasFrame = document.getElementById('canvasFrame');
+const previewOverlay = document.getElementById('previewOverlay');
+const timeReadout = document.getElementById('timeReadout');
+const previewBtn = document.getElementById('previewBtn');
+const exportBtn = document.getElementById('exportBtn');
+const progressWrap = document.getElementById('progressWrap');
+const progressFill = document.getElementById('progressFill');
+const progressText = document.getElementById('progressText');
+const downloadLink = document.getElementById('downloadLink');
+const exportQualityLabel = document.getElementById('exportQualityLabel');
+
+// --- AUDIO UPLOAD & ANALYSIS ---
+audioDropzone.addEventListener('click', () => audioInput.click());
+audioDropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  audioDropzone.classList.add('dragover');
+});
+audioDropzone.addEventListener('dragleave', () => audioDropzone.classList.remove('dragover'));
+audioDropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  audioDropzone.classList.remove('dragover');
+  const file = e.dataTransfer.files?.[0];
+  if (file) handleAudioFile(file);
+});
+audioInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (file) handleAudioFile(file);
+});
+
+document.querySelectorAll('input[name="pacing"]').forEach((radio) => {
+  radio.addEventListener('change', async (e) => {
+    state.pacing = e.target.value;
+    if (state.audioArrayBuffer) {
+      await runAudioAnalysis();
+    }
+  });
+});
+
+demoAudioBtn.addEventListener('click', async () => {
+  audioFileNameEl.textContent = 'Generating built-in 88 BPM Phonk demo track...';
+  const wavBuffer = await synthesizeDemoPhonkWav();
+  state.audioArrayBuffer = wavBuffer;
+  state.audioFileName = 'PhonkCut_Demo_88BPM.wav';
+  await runAudioAnalysis();
+});
+
+/**
+ * Default backend extractor endpoint for YouTube / Instagram / Facebook / Snapchat / TikTok links.
+ * Deploy `extractor-server/` to Render/Railway and paste its URL in Settings (or set DEFAULT_EXTRACTOR_URL here).
+ */
+const DEFAULT_EXTRACTOR_URL =
+  window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:8787/extract-audio'
+    : '';
+
+function getExtractorUrl() {
+  return (
+    window.PHONKCUT_EXTRACTOR_URL ||
+    localStorage.getItem('phonkcut_extractor_url') ||
+    DEFAULT_EXTRACTOR_URL
+  ).trim();
+}
+
+extractorUrlInput.value = localStorage.getItem('phonkcut_extractor_url') || DEFAULT_EXTRACTOR_URL;
+saveExtractorBtn.addEventListener('click', () => {
+  const val = (extractorUrlInput.value || '').trim();
+  if (val) {
+    localStorage.setItem('phonkcut_extractor_url', val);
+  } else {
+    localStorage.removeItem('phonkcut_extractor_url');
+  }
+  urlStatus.classList.remove('hidden');
+  urlStatus.classList.add('ok');
+  urlStatus.textContent = val
+    ? `Saved extractor backend URL: ${val}`
+    : 'Cleared custom extractor URL.';
+});
+
+fetchUrlBtn.addEventListener('click', handleMediaUrl);
+mediaUrlInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleMediaUrl();
+});
+
+async function handleMediaUrl() {
+  const rawUrl = (mediaUrlInput.value || '').trim();
+  if (!rawUrl) return;
+
+  urlStatus.classList.remove('hidden', 'ok');
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    urlStatus.textContent = 'Please enter a valid http:// or https:// URL.';
+    return;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const isSocial =
+    host.includes('youtube.com') ||
+    host.includes('youtu.be') ||
+    host.includes('instagram.com') ||
+    host.includes('facebook.com') ||
+    host.includes('fb.watch') ||
+    host.includes('snapchat.com') ||
+    host.includes('tiktok.com') ||
+    host.includes('x.com') ||
+    host.includes('twitter.com');
+
+  const extractorUrl = getExtractorUrl();
+
+  if (isSocial && !extractorUrl) {
+    urlStatus.textContent =
+      'No yt-dlp backend URL configured yet. Open "Link Scraper Backend URL" above to paste your deployed extractor-server URL (Render/Railway), or drop the downloaded MP4/MP3 file above.';
+    return;
+  }
+
+  fetchUrlBtn.disabled = true;
+  urlStatus.textContent = isSocial
+    ? 'Scraping audio via yt-dlp backend...'
+    : 'Fetching media URL...';
+
+  try {
+    let fetchTarget = rawUrl;
+    if (isSocial && extractorUrl) {
+      const apiRes = await fetch(extractorUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: rawUrl }),
+      });
+      if (!apiRes.ok) {
+        let msg = `Extractor returned HTTP ${apiRes.status}`;
+        try {
+          const errJson = await apiRes.json();
+          if (errJson.error) msg = errJson.error;
+        } catch {}
+        throw new Error(msg);
+      }
+      const ctype = apiRes.headers.get('content-type') || '';
+      if (ctype.includes('application/json')) {
+        const json = await apiRes.json();
+        if (!json.audioUrl) throw new Error(json.error || 'No audioUrl returned');
+        fetchTarget = json.audioUrl;
+      } else {
+        state.audioArrayBuffer = await apiRes.arrayBuffer();
+        state.audioFileName = `Scraped (${host})`;
+        await runAudioAnalysis();
+        urlStatus.classList.add('ok');
+        urlStatus.textContent = 'Audio scraped and beat-analyzed!';
+        return;
+      }
+    }
+
+    const res = await fetch(fetchTarget);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    state.audioArrayBuffer = await res.arrayBuffer();
+    state.audioFileName = parsed.pathname.split('/').pop() || host;
+    await runAudioAnalysis();
+    urlStatus.classList.add('ok');
+    urlStatus.textContent = 'Media loaded and beat-analyzed!';
+  } catch (err) {
+    urlStatus.textContent = `Could not scrape/fetch URL (${err.message}). Make sure your extractor-server is running and reachable, or drop an MP3/MP4 file above.`;
+  } finally {
+    fetchUrlBtn.disabled = false;
+  }
+}
+
+async function handleAudioFile(file) {
+  urlStatus.classList.add('hidden');
+  state.audioFileName = file.name;
+  audioFileNameEl.textContent = `Extracting audio & analyzing "${file.name}"...`;
+  try {
+    state.audioArrayBuffer = await file.arrayBuffer();
+    await runAudioAnalysis();
+  } catch (err) {
+    audioFileNameEl.textContent = `Could not decode audio from "${file.name}" - try MP3, WAV, or MP4 (AAC).`;
+  }
+}
+
+async function runAudioAnalysis() {
+  stopPreview();
+  const analysis = await analyzePhonkAudio(state.audioArrayBuffer, state.pacing);
+  state.analysis = analysis;
+
+  audioFileNameEl.textContent = `Loaded: ${state.audioFileName}`;
+  analysisPanel.classList.remove('hidden');
+  slotsSection.classList.remove('disabled-section');
+  studioSection.classList.remove('disabled-section');
+
+  document.getElementById('statBpm').textContent = `${analysis.summary.bpm} BPM`;
+  document.getElementById('statDuration').textContent = `${analysis.summary.duration}s`;
+  document.getElementById('statClips').textContent = `${analysis.summary.clipCount} clips`;
+  document.getElementById('statMainDrop').textContent = `${analysis.summary.mainDropTime}s`;
+  document.getElementById('statPeak').textContent = `${analysis.summary.peakTime}s`;
+
+  drawWaveform(analysis);
+  renderSlotCards();
+  syncMasterSlotDropdown();
+  updatePreviewDimensions();
+  previewOverlay.textContent = 'Ready - click Play Live Preview (or upload clips above)';
+  timeReadout.textContent = `0.00s / ${analysis.duration.toFixed(2)}s`;
+}
+
+function drawWaveform(analysis) {
+  const ctx = waveCanvas.getContext('2d');
+  const w = waveCanvas.width;
+  const h = waveCanvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  const bins = analysis.energyBins;
+  const barW = Math.max(2, w / Math.max(1, bins.length));
+  const maxFull = bins.reduce((m, b) => Math.max(m, b.full), 0.01);
+
+  for (let i = 0; i < bins.length; i++) {
+    const x = (bins[i].time / analysis.duration) * w;
+    const hFull = (bins[i].full / maxFull) * (h * 0.85);
+    const hBass = bins[i].bass * (h * 0.85);
+
+    ctx.fillStyle = 'rgba(100, 116, 139, 0.45)';
+    ctx.fillRect(x, h - hFull, barW - 1, hFull);
+
+    ctx.fillStyle = 'rgba(0, 255, 136, 0.85)';
+    ctx.fillRect(x, h - hBass, barW - 1, hBass);
+  }
+
+  // Draw slot cut lines
+  for (const slot of analysis.slots) {
+    if (slot.start <= 0.01) continue;
+    const x = (slot.start / analysis.duration) * w;
+    ctx.strokeStyle = slot.role === 'climax' || slot.role === 'drop' ? '#ff2a6d' : '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, h);
+    ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 10px JetBrains Mono, monospace';
+    ctx.fillText(slot.id, Math.min(w - 60, x + 4), 14);
+  }
+}
+
+// --- MASTER FULL-VIDEO TIMESTAMP PICKER ---
+function updateMasterAssignLabel() {
+  if (!state.masterVideo || !state.analysis) return;
+  const cur = masterVideoPlayer.currentTime || 0;
+  const dur = state.masterVideo.duration || 0;
+  masterTimeBadge.textContent = `${cur.toFixed(2)}s / ${dur.toFixed(2)}s`;
+  if (!masterScrub.matches(':active')) {
+    masterScrub.value = cur.toFixed(2);
+  }
+
+  const slot = state.analysis.slots.find((s) => s.id === masterTargetSlot.value);
+  if (slot) {
+    const start = Math.min(cur, Math.max(0, dur - 0.1));
+    const end = Math.min(dur, start + slot.duration);
+    assignMasterBtn.textContent = `Use ${start.toFixed(2)}s - ${end.toFixed(2)}s -> ${slot.id} (${slot.duration}s)`;
+  }
+}
+
+function syncMasterSlotDropdown(preferSlotId = null) {
+  if (!state.analysis) return;
+  const prevVal = preferSlotId || masterTargetSlot.value;
+  masterTargetSlot.innerHTML = '';
+
+  let firstEmpty = null;
+  for (const s of state.analysis.slots) {
+    const filled = state.slotClips.has(s.id);
+    if (!filled && !firstEmpty) firstEmpty = s.id;
+    const opt = document.createElement('option');
+    opt.value = s.id;
+    opt.textContent = `${filled ? '[FILLED] ' : ''}${s.id} (${s.duration}s)`;
+    masterTargetSlot.appendChild(opt);
+  }
+
+  if (prevVal && state.analysis.slots.some((s) => s.id === prevVal) && !preferSlotId) {
+    masterTargetSlot.value = state.slotClips.has(prevVal) && firstEmpty ? firstEmpty : prevVal;
+  } else if (preferSlotId) {
+    masterTargetSlot.value = preferSlotId;
+  } else if (firstEmpty) {
+    masterTargetSlot.value = firstEmpty;
+  }
+
+  updateMasterAssignLabel();
+}
+
+masterVideoBtn.addEventListener('click', () => masterVideoInput.click());
+masterVideoInput.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  if (state.masterVideo?.url) {
+    URL.revokeObjectURL(state.masterVideo.url);
+  }
+  const url = URL.createObjectURL(file);
+  masterVideoPlayer.src = url;
+  masterStudioBox.classList.remove('hidden');
+  masterFileName.textContent = `Full Video: ${file.name}`;
+
+  await new Promise((res) => {
+    masterVideoPlayer.onloadedmetadata = () => res();
+    masterVideoPlayer.onerror = () => res();
+  });
+
+  const dur = masterVideoPlayer.duration || 1;
+  state.masterVideo = { file, url, duration: dur };
+  masterScrub.max = Math.max(0.1, dur).toFixed(2);
+  masterScrub.value = 0;
+  masterVideoPlayer.currentTime = 0;
+  syncMasterSlotDropdown();
+  renderSlotCards();
+});
+
+clearMasterBtn.addEventListener('click', () => {
+  if (state.masterSliceTimer) clearTimeout(state.masterSliceTimer);
+  masterVideoPlayer.pause();
+  masterVideoPlayer.removeAttribute('src');
+  masterStudioBox.classList.add('hidden');
+  if (state.masterVideo?.url) {
+    for (const [sid, clip] of state.slotClips.entries()) {
+      if (clip.fromMaster && clip.url === state.masterVideo.url) {
+        state.slotClips.delete(sid);
+      }
+    }
+    URL.revokeObjectURL(state.masterVideo.url);
+  }
+  state.masterVideo = null;
+  masterVideoInput.value = '';
+  renderSlotCards();
+});
+
+masterVideoPlayer.addEventListener('timeupdate', updateMasterAssignLabel);
+masterTargetSlot.addEventListener('change', updateMasterAssignLabel);
+masterScrub.addEventListener('input', () => {
+  masterVideoPlayer.currentTime = parseFloat(masterScrub.value) || 0;
+  updateMasterAssignLabel();
+});
+
+document.querySelectorAll('.nudge-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    if (!state.masterVideo) return;
+    const delta = parseFloat(btn.dataset.delta) || 0;
+    const nextT = Math.max(0, Math.min(state.masterVideo.duration, (masterVideoPlayer.currentTime || 0) + delta));
+    masterVideoPlayer.currentTime = nextT;
+    updateMasterAssignLabel();
+  });
+});
+
+previewSliceBtn.addEventListener('click', () => {
+  if (!state.masterVideo || !state.analysis) return;
+  const slot = state.analysis.slots.find((s) => s.id === masterTargetSlot.value);
+  if (!slot) return;
+  if (state.masterSliceTimer) clearTimeout(state.masterSliceTimer);
+  const start = masterVideoPlayer.currentTime || 0;
+  masterVideoPlayer.play().catch(() => {});
+  state.masterSliceTimer = setTimeout(() => {
+    masterVideoPlayer.pause();
+    masterVideoPlayer.currentTime = start;
+  }, Math.round(slot.duration * 1000));
+});
+
+assignMasterBtn.addEventListener('click', async () => {
+  if (!state.masterVideo || !state.analysis) return;
+  const slot = state.analysis.slots.find((s) => s.id === masterTargetSlot.value);
+  if (!slot) return;
+
+  const start = Math.max(0, Math.min(state.masterVideo.duration - 0.1, masterVideoPlayer.currentTime || 0));
+  await assignClipToSlot(slot.id, state.masterVideo.file, start, state.masterVideo.url);
+  renderSlotCards();
+  syncMasterSlotDropdown(slot.id);
+
+  const nextPos = Math.min(Math.max(0, state.masterVideo.duration - 0.2), start + slot.duration);
+  masterVideoPlayer.pause();
+  masterVideoPlayer.currentTime = nextPos;
+  updateMasterAssignLabel();
+  masterHelpNote.textContent = `Assigned ${start.toFixed(2)}s-${(start + slot.duration).toFixed(2)}s to ${slot.id}!`;
+});
+
+autoFillMasterBtn.addEventListener('click', async () => {
+  if (!state.masterVideo || !state.analysis) return;
+  const emptySlots = state.analysis.slots.filter((s) => !state.slotClips.has(s.id));
+  if (!emptySlots.length) {
+    masterHelpNote.textContent = 'All beat slots are already filled!';
+    return;
+  }
+  const dur = state.masterVideo.duration || 1;
+  const step = Math.max(0.5, dur / (emptySlots.length + 0.5));
+  for (let i = 0; i < emptySlots.length; i++) {
+    const slot = emptySlots[i];
+    const maxStart = Math.max(0, dur - slot.duration);
+    const t = Math.min(maxStart, +(i * step).toFixed(2));
+    await assignClipToSlot(slot.id, state.masterVideo.file, t, state.masterVideo.url);
+  }
+  renderSlotCards();
+  syncMasterSlotDropdown();
+  masterHelpNote.textContent = `Auto-filled ${emptySlots.length} slot(s) across the video! Click any slot's slider or Pick Here button to fine-tune.`;
+});
+
+// --- CLIP SLOTS & BULK MATCHING ---
+bulkClipsBtn.addEventListener('click', () => bulkClipsInput.click());
+bulkClipsInput.addEventListener('change', async (e) => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length || !state.analysis) return;
+
+  for (const file of files) {
+    const base = file.name.replace(/\.[^.]+$/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    let targetSlot = state.analysis.slots.find(
+      (s) => s.id.toLowerCase() === base || base.includes(s.id.toLowerCase())
+    );
+    if (!targetSlot) {
+      targetSlot = state.analysis.slots.find((s) => !state.slotClips.has(s.id));
+    }
+    if (targetSlot) {
+      await assignClipToSlot(targetSlot.id, file);
+    }
+  }
+  renderSlotCards();
+  syncMasterSlotDropdown();
+});
+
+async function assignClipToSlot(slotId, file, initialOffset = 0, sharedMasterUrl = null) {
+  const prev = state.slotClips.get(slotId);
+  if (prev?.url && prev.url !== state.masterVideo?.url) {
+    URL.revokeObjectURL(prev.url);
+  }
+
+  const url = sharedMasterUrl || URL.createObjectURL(file);
+  const videoEl = document.createElement('video');
+  videoEl.muted = true;
+  videoEl.playsInline = true;
+  videoEl.preload = 'auto';
+  videoEl.src = url;
+
+  await new Promise((res) => {
+    videoEl.onloadedmetadata = () => res();
+    videoEl.onerror = () => res();
+  });
+
+  state.slotClips.set(slotId, {
+    file,
+    url,
+    videoEl,
+    duration: videoEl.duration || 1,
+    startOffset: initialOffset,
+    fromMaster: Boolean(sharedMasterUrl),
+  });
+}
+
+function renderSlotCards() {
+  if (!state.analysis) return;
+  slotsGrid.innerHTML = '';
+
+  for (const slot of state.analysis.slots) {
+    const clip = state.slotClips.get(slot.id);
+    const card = document.createElement('div');
+    card.className = `slot-card role-${slot.role} ${clip ? 'filled' : ''}`;
+
+    let statusHtml = 'Empty (uses fallback card)';
+    let trimHtml = '';
+    if (clip) {
+      const startOff = Math.min(clip.startOffset || 0, Math.max(0, clip.duration - 0.1));
+      clip.startOffset = startOff;
+      const avail = Math.max(0.05, clip.duration - startOff);
+
+      if (avail < slot.duration - 0.02) {
+        const factor = (slot.duration / avail).toFixed(1);
+        statusHtml = `Loaded: ${clip.file.name} (auto ${factor}x slow-mo)`;
+      } else {
+        const endWin = (startOff + slot.duration).toFixed(2);
+        statusHtml = `Auto-cut: ${startOff.toFixed(2)}s - ${endWin}s of ${clip.duration.toFixed(2)}s`;
+      }
+
+      const maxOffset = Math.max(0, +(clip.duration - slot.duration).toFixed(2));
+      if (maxOffset >= 0.05) {
+        trimHtml = `
+          <div class="slot-trim">
+            <div class="slot-trim-head">
+              <span>Start offset</span>
+              <span class="trim-val">${startOff.toFixed(2)}s</span>
+            </div>
+            <input class="trim-slider" type="range" min="0" max="${maxOffset}" step="0.05" value="${startOff.toFixed(2)}" />
+          </div>
+        `;
+      }
+    }
+
+    card.innerHTML = `
+      <div class="slot-top">
+        <span class="slot-badge">${slot.id}</span>
+        <span class="slot-dur">${slot.start}s-${slot.end}s (${slot.duration}s)</span>
+      </div>
+      <div class="slot-tip">${slot.suggestion}</div>
+      <div class="slot-status">${statusHtml}</div>
+      ${trimHtml}
+      <div class="slot-actions">
+        <input type="file" accept="video/*" hidden />
+        ${state.masterVideo ? '<button class="btn btn-primary btn-sm pick-master-btn" type="button">Pick Here</button>' : ''}
+        <button class="btn btn-secondary upload-slot-btn" type="button">${
+          clip ? 'Replace' : 'Upload Clip'
+        }</button>
+        ${clip ? '<button class="btn btn-ghost clear-slot-btn" type="button" aria-label="Remove clip">Remove</button>' : ''}
+      </div>
+    `;
+
+    const pickMasterBtn = card.querySelector('.pick-master-btn');
+    if (pickMasterBtn && state.masterVideo) {
+      pickMasterBtn.addEventListener('click', async () => {
+        const start = Math.max(0, Math.min(state.masterVideo.duration - 0.1, masterVideoPlayer.currentTime || 0));
+        await assignClipToSlot(slot.id, state.masterVideo.file, start, state.masterVideo.url);
+        renderSlotCards();
+        syncMasterSlotDropdown(slot.id);
+      });
+    }
+
+    const slider = card.querySelector('.trim-slider');
+    if (slider && clip) {
+      const valEl = card.querySelector('.trim-val');
+      const statusEl = card.querySelector('.slot-status');
+      slider.addEventListener('input', (e) => {
+        const off = parseFloat(e.target.value) || 0;
+        clip.startOffset = off;
+        valEl.textContent = `${off.toFixed(2)}s`;
+        const endWin = (off + slot.duration).toFixed(2);
+        statusEl.textContent = `Auto-cut: ${off.toFixed(2)}s - ${endWin}s of ${clip.duration.toFixed(2)}s`;
+      });
+    }
+
+    const input = card.querySelector('input[type="file"]');
+    const uploadBtn = card.querySelector('.upload-slot-btn');
+    uploadBtn.addEventListener('click', () => input.click());
+    input.addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
+      if (f) {
+        await assignClipToSlot(slot.id, f);
+        renderSlotCards();
+      }
+    });
+
+    const clearBtn = card.querySelector('.clear-slot-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        const old = state.slotClips.get(slot.id);
+        if (old?.url && old.url !== state.masterVideo?.url) URL.revokeObjectURL(old.url);
+        state.slotClips.delete(slot.id);
+        renderSlotCards();
+        syncMasterSlotDropdown();
+      });
+    }
+
+    slotsGrid.appendChild(card);
+  }
+}
+
+// --- RATIO, RESOLUTION & VFX PRESETS ---
+document.querySelectorAll('.pill-btn[data-ratio]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pill-btn[data-ratio]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.ratio = btn.dataset.ratio;
+    updatePreviewDimensions();
+  });
+});
+
+document.querySelectorAll('.pill-btn[data-quality]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.pill-btn[data-quality]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.quality = btn.dataset.quality;
+    exportQualityLabel.innerHTML = `Output: <strong>${state.quality} | 30fps | Free &amp; Clean</strong>`;
+    updatePreviewDimensions();
+  });
+});
+
+document.querySelectorAll('.preset-card[data-style]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const style = btn.dataset.style;
+    document.querySelectorAll('.preset-card[data-style]').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.style = style;
+  });
+});
+
+function updatePreviewDimensions() {
+  const { width, height } = getDimensions(state.ratio, state.quality);
+  previewCanvas.width = width;
+  previewCanvas.height = height;
+  canvasFrame.classList.remove('ratio-16-9', 'ratio-1-1');
+  if (state.ratio === '16:9') canvasFrame.classList.add('ratio-16-9');
+  if (state.ratio === '1:1') canvasFrame.classList.add('ratio-1-1');
+
+  if (!state.previewRenderer) {
+    state.previewRenderer = new PhonkWebGLRenderer(width, height);
+  } else {
+    state.previewRenderer.resize(width, height);
+  }
+}
+
+// --- LIVE WEBGL PREVIEW ---
+previewBtn.addEventListener('click', () => {
+  if (!state.analysis) return;
+  if (state.isPlaying) {
+    stopPreview();
+  } else {
+    startPreview();
+  }
+});
+
+function startPreview() {
+  stopPreview();
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AudioCtx();
+  const src = ctx.createBufferSource();
+  src.buffer = state.analysis.audioBuffer;
+  src.connect(ctx.destination);
+
+  state.playCtx = ctx;
+  state.playSource = src;
+  state.isPlaying = true;
+  state.playStartTime = ctx.currentTime;
+  previewOverlay.classList.add('hidden');
+  previewBtn.textContent = 'Stop Preview';
+
+  // Ensure videos start at their selected offset during live preview
+  for (const clip of state.slotClips.values()) {
+    clip.videoEl.currentTime = clip.startOffset || 0;
+  }
+
+  src.start(0);
+  src.onended = () => stopPreview();
+
+  const fallbackCache = new Map();
+
+  const tick = () => {
+    if (!state.isPlaying) return;
+    const t = ctx.currentTime - state.playStartTime;
+    if (t >= state.analysis.duration) {
+      stopPreview();
+      return;
+    }
+
+    timeReadout.textContent = `${t.toFixed(2)}s / ${state.analysis.duration.toFixed(2)}s`;
+
+    const slot =
+      state.analysis.slots.find((s) => t >= s.start && t < s.end) ||
+      state.analysis.slots[state.analysis.slots.length - 1];
+    const clip = state.slotClips.get(slot.id);
+    const vfx = evaluateVfxAtTime(t, state.analysis, state.style);
+
+    if (clip && clip.videoEl.readyState >= 2) {
+      const startOff = clip.startOffset || 0;
+      const avail = Math.max(0.05, clip.duration - startOff);
+      const localT = Math.max(0, t - slot.start);
+      const speed = avail < slot.duration ? avail / Math.max(0.05, slot.duration) : 1.0;
+      const targetVidT = Math.min(clip.duration - 0.03, startOff + localT * speed);
+      if (Math.abs(clip.videoEl.currentTime - targetVidT) > 0.12) {
+        clip.videoEl.currentTime = Math.max(0, targetVidT);
+      }
+      if (clip.videoEl.paused) {
+        clip.videoEl.playbackRate = Math.max(0.25, Math.min(2.0, speed));
+        clip.videoEl.play().catch(() => {});
+      }
+      state.previewRenderer.renderFrame(
+        clip.videoEl,
+        clip.videoEl.videoWidth || previewCanvas.width,
+        clip.videoEl.videoHeight || previewCanvas.height,
+        vfx,
+        t,
+        previewCanvas
+      );
+    } else {
+      if (!fallbackCache.has(slot.id)) {
+        const c = document.createElement('canvas');
+        c.width = previewCanvas.width;
+        c.height = previewCanvas.height;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#0d0d16';
+        cx.fillRect(0, 0, c.width, c.height);
+        cx.fillStyle = slot.role === 'climax' ? '#ff2a6d' : '#00ff88';
+        cx.font = `800 ${Math.round(c.width * 0.08)}px Inter, sans-serif`;
+        cx.textAlign = 'center';
+        cx.fillText(slot.id.toUpperCase(), c.width / 2, c.height / 2);
+        cx.fillStyle = '#9898ab';
+        cx.font = `500 ${Math.round(c.width * 0.035)}px Inter, sans-serif`;
+        cx.fillText(`${slot.duration}s slot`, c.width / 2, c.height / 2 + 36);
+        fallbackCache.set(slot.id, c);
+      }
+      const fb = fallbackCache.get(slot.id);
+      state.previewRenderer.renderFrame(
+        fb,
+        fb.width,
+        fb.height,
+        vfx,
+        t,
+        previewCanvas
+      );
+    }
+
+    state.rafId = requestAnimationFrame(tick);
+  };
+
+  state.rafId = requestAnimationFrame(tick);
+}
+
+function stopPreview() {
+  state.isPlaying = false;
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  if (state.playSource) {
+    try {
+      state.playSource.stop();
+    } catch {}
+    state.playSource = null;
+  }
+  if (state.playCtx) {
+    state.playCtx.close().catch(() => {});
+    state.playCtx = null;
+  }
+  for (const clip of state.slotClips.values()) {
+    clip.videoEl.pause();
+  }
+  previewBtn.textContent = 'Play Live Preview';
+}
+
+// --- EXPORT MP4 ---
+exportBtn.addEventListener('click', async () => {
+  if (!state.analysis) return;
+  stopPreview();
+
+  exportBtn.disabled = true;
+  downloadLink.classList.add('hidden');
+  progressWrap.classList.remove('hidden');
+  progressFill.style.width = '2%';
+  progressText.textContent = 'Starting renderer...';
+
+  try {
+    const { blob, ext } = await exportPhonkVideo({
+      analysis: state.analysis,
+      slotClips: state.slotClips,
+      ratio: state.ratio,
+      style: state.style,
+      quality: state.quality,
+      onProgress: (pct, msg) => {
+        progressFill.style.width = `${Math.round(pct * 100)}%`;
+        progressText.textContent = msg;
+      },
+    });
+
+    const url = URL.createObjectURL(blob);
+    downloadLink.href = url;
+    downloadLink.download = `phonkcut_${state.quality}.${ext}`;
+    downloadLink.classList.remove('hidden');
+    progressFill.style.width = '100%';
+    progressText.textContent = `Ready! (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`;
+  } catch (err) {
+    progressText.textContent = `Export error: ${err.message}`;
+  } finally {
+    exportBtn.disabled = false;
+  }
+});
+
+// --- BUILT-IN DEMO PHONK TRACK SYNTHESIZER (88 BPM, 9.6s) ---
+async function synthesizeDemoPhonkWav() {
+  const sr = 44100;
+  const dur = 9.6;
+  const off = new OfflineAudioContext(1, Math.floor(sr * dur), sr);
+  const beat = 60 / 88; // 0.6818s
+
+  const triggerKick = (time, gainAmt = 0.9) => {
+    const osc = off.createOscillator();
+    const g = off.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(130, time);
+    osc.frequency.exponentialRampToValueAtTime(38, time + 0.18);
+    g.gain.setValueAtTime(gainAmt, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.35);
+    osc.connect(g).connect(off.destination);
+    osc.start(time);
+    osc.stop(time + 0.36);
+  };
+
+  const triggerCowbell = (time, freq = 587, gainAmt = 0.28) => {
+    const o1 = off.createOscillator();
+    const o2 = off.createOscillator();
+    const g = off.createGain();
+    o1.type = 'square';
+    o2.type = 'square';
+    o1.frequency.value = freq;
+    o2.frequency.value = freq * 1.48;
+    g.gain.setValueAtTime(gainAmt, time);
+    g.gain.exponentialRampToValueAtTime(0.001, time + 0.16);
+    o1.connect(g);
+    o2.connect(g);
+    g.connect(off.destination);
+    o1.start(time);
+    o2.start(time);
+    o1.stop(time + 0.17);
+    o2.stop(time + 0.17);
+  };
+
+  // Intro 3 punches
+  [0.3, 0.3 + beat, 0.3 + 2 * beat].forEach((t) => {
+    triggerKick(t, 0.95);
+    triggerCowbell(t, 540, 0.25);
+  });
+
+  // Buildup cowbells (low bass)
+  [2.35, 3.03, 3.71, 4.05].forEach((t, i) => triggerCowbell(t, 620 + i * 30, 0.18));
+
+  // Main drop + Final drop
+  for (let t = 4.4; t < 6.6; t += beat * 0.5) {
+    if (Math.round((t - 4.4) / (beat * 0.5)) % 2 === 0) triggerKick(t, 1.0);
+    triggerCowbell(t, t % 1 > 0.5 ? 659 : 523, 0.24);
+  }
+  for (let t = 7.12; t < 9.3; t += beat * 0.5) {
+    triggerKick(t, 1.0);
+    triggerCowbell(t, 698, 0.28);
+  }
+
+  const rendered = await off.startRendering();
+  return audioBufferToWav(rendered);
+}
+
+function audioBufferToWav(buffer) {
+  const ch = buffer.getChannelData(0);
+  const len = ch.length * 2 + 44;
+  const ab = new ArrayBuffer(len);
+  const view = new DataView(ab);
+  const writeStr = (off, s) => {
+    for (let i = 0; i < s.length; i++) view.setUint8(off + i, s.charCodeAt(i));
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, len - 8, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, buffer.sampleRate, true);
+  view.setUint32(28, buffer.sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, ch.length * 2, true);
+  let pos = 44;
+  for (let i = 0; i < ch.length; i++) {
+    const s = Math.max(-1, Math.min(1, ch[i]));
+    view.setInt16(pos, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    pos += 2;
+  }
+  return ab;
+}
+
+  </script>
+</body>
+</html>
