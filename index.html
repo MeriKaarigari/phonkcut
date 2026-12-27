@@ -1191,12 +1191,12 @@ code {
         <div class="controls-row">
           <input id="masterVideoInput" type="file" accept="video/*" hidden />
           <button id="masterVideoBtn" class="btn btn-primary" type="button">Upload 1 Full Video &amp; Pick Timestamps</button>
-          <input id="bulkClipsInput" type="file" accept="video/*" multiple hidden />
+          <input id="bulkClipsInput" type="file" accept="video/*,image/*" multiple hidden />
           <button id="bulkClipsBtn" class="btn btn-secondary" type="button">Bulk Upload &amp; Auto-Match Names</button>
         </div>
       </div>
       <p class="hint">
-        Drop <strong>1 full video</strong> above and click any moment to auto-trim exact beat slices (e.g. 1.92s) directly into each slot - or upload separate clips below.
+        Drop <strong>1 full video</strong> above and click timestamps into slots, or upload individual <strong>video clips or images (JPG/PNG)</strong> into any slot below (images automatically fill the exact slot duration with beat VFX).
       </p>
 
       <!-- MASTER VIDEO TRIM & TIMESTAMP PICKER -->
@@ -2082,12 +2082,26 @@ async function exportPhonkVideo({
   const fps = 30;
   const renderer = new PhonkWebGLRenderer(width, height);
 
-  // Load dedicated detached <video> elements (reusing 1 element per unique URL for Master Video RAM efficiency)
+  // Load dedicated detached <video> or <img> elements (reusing 1 element per unique URL)
   const videoPool = new Map();
   const sharedByUrl = new Map();
   for (const slot of analysis.slots) {
     const clip = slotClips.get(slot.id);
-    if (clip?.url) {
+    if (!clip?.url) continue;
+
+    if (clip.isImage) {
+      let im = sharedByUrl.get(clip.url);
+      if (!im) {
+        im = new Image();
+        im.src = clip.url;
+        await new Promise((res, rej) => {
+          im.onload = () => res();
+          im.onerror = () => rej(new Error(`Failed to load image for ${slot.id}`));
+        });
+        sharedByUrl.set(clip.url, im);
+      }
+      videoPool.set(slot.id, { isImage: true, image: im, startOffset: 0 });
+    } else {
       let v = sharedByUrl.get(clip.url);
       if (!v) {
         v = document.createElement('video');
@@ -2101,7 +2115,7 @@ async function exportPhonkVideo({
         });
         sharedByUrl.set(clip.url, v);
       }
-      videoPool.set(slot.id, { video: v, startOffset: clip.startOffset || 0 });
+      videoPool.set(slot.id, { isImage: false, video: v, startOffset: clip.startOffset || 0 });
     }
   }
 
@@ -2247,7 +2261,11 @@ async function exportWithWebCodecs({
     let srcW;
     let srcH;
 
-    if (entry) {
+    if (entry && entry.isImage && entry.image) {
+      srcEl = entry.image;
+      srcW = entry.image.naturalWidth || width;
+      srcH = entry.image.naturalHeight || height;
+    } else if (entry && entry.video) {
       const v = entry.video;
       const availDur = Math.max(0.05, (v.duration || slot.duration) - entry.startOffset);
       const localT = Math.max(0, t - slot.start);
@@ -2352,7 +2370,15 @@ async function exportWithMediaRecorder({
       analysis.slots.find((s) => t >= s.start && t < s.end) ||
       analysis.slots[analysis.slots.length - 1];
     const entry = videoPool.get(slot.id);
-    if (entry) {
+    if (entry && entry.isImage && entry.image) {
+      renderer.renderFrame(
+        entry.image,
+        entry.image.naturalWidth || width,
+        entry.image.naturalHeight || height,
+        evaluateVfxAtTime(t, analysis, style),
+        t
+      );
+    } else if (entry && entry.video) {
       const v = entry.video;
       const availDur = Math.max(0.05, (v.duration || slot.duration) - entry.startOffset);
       const localT = t - slot.start;
@@ -2849,6 +2875,31 @@ async function assignClipToSlot(slotId, file, initialOffset = 0, sharedMasterUrl
   }
 
   const url = sharedMasterUrl || URL.createObjectURL(file);
+  const isImage =
+    !sharedMasterUrl &&
+    ((file.type && file.type.startsWith('image/')) ||
+      /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name || ''));
+
+  if (isImage) {
+    const imgEl = new Image();
+    imgEl.src = url;
+    await new Promise((res) => {
+      imgEl.onload = () => res();
+      imgEl.onerror = () => res();
+    });
+    state.slotClips.set(slotId, {
+      isImage: true,
+      file,
+      url,
+      imgEl,
+      videoEl: null,
+      duration: 999,
+      startOffset: 0,
+      fromMaster: false,
+    });
+    return;
+  }
+
   const videoEl = document.createElement('video');
   videoEl.muted = true;
   videoEl.playsInline = true;
@@ -2861,9 +2912,11 @@ async function assignClipToSlot(slotId, file, initialOffset = 0, sharedMasterUrl
   });
 
   state.slotClips.set(slotId, {
+    isImage: false,
     file,
     url,
     videoEl,
+    imgEl: null,
     duration: videoEl.duration || 1,
     startOffset: initialOffset,
     fromMaster: Boolean(sharedMasterUrl),
@@ -2882,29 +2935,33 @@ function renderSlotCards() {
     let statusHtml = 'Empty (uses fallback card)';
     let trimHtml = '';
     if (clip) {
-      const startOff = Math.min(clip.startOffset || 0, Math.max(0, clip.duration - 0.1));
-      clip.startOffset = startOff;
-      const avail = Math.max(0.05, clip.duration - startOff);
-
-      if (avail < slot.duration - 0.02) {
-        const factor = (slot.duration / avail).toFixed(1);
-        statusHtml = `Loaded: ${clip.file.name} (auto ${factor}x slow-mo)`;
+      if (clip.isImage) {
+        statusHtml = `Photo clip: ${clip.file.name} (holds ${slot.duration}s)`;
       } else {
-        const endWin = (startOff + slot.duration).toFixed(2);
-        statusHtml = `Auto-cut: ${startOff.toFixed(2)}s - ${endWin}s of ${clip.duration.toFixed(2)}s`;
-      }
+        const startOff = Math.min(clip.startOffset || 0, Math.max(0, clip.duration - 0.1));
+        clip.startOffset = startOff;
+        const avail = Math.max(0.05, clip.duration - startOff);
 
-      const maxOffset = Math.max(0, +(clip.duration - slot.duration).toFixed(2));
-      if (maxOffset >= 0.05) {
-        trimHtml = `
-          <div class="slot-trim">
-            <div class="slot-trim-head">
-              <span>Start offset</span>
-              <span class="trim-val">${startOff.toFixed(2)}s</span>
+        if (avail < slot.duration - 0.02) {
+          const factor = (slot.duration / avail).toFixed(1);
+          statusHtml = `Loaded: ${clip.file.name} (auto ${factor}x slow-mo)`;
+        } else {
+          const endWin = (startOff + slot.duration).toFixed(2);
+          statusHtml = `Auto-cut: ${startOff.toFixed(2)}s - ${endWin}s of ${clip.duration.toFixed(2)}s`;
+        }
+
+        const maxOffset = Math.max(0, +(clip.duration - slot.duration).toFixed(2));
+        if (maxOffset >= 0.05) {
+          trimHtml = `
+            <div class="slot-trim">
+              <div class="slot-trim-head">
+                <span>Start offset</span>
+                <span class="trim-val">${startOff.toFixed(2)}s</span>
+              </div>
+              <input class="trim-slider" type="range" min="0" max="${maxOffset}" step="0.05" value="${startOff.toFixed(2)}" />
             </div>
-            <input class="trim-slider" type="range" min="0" max="${maxOffset}" step="0.05" value="${startOff.toFixed(2)}" />
-          </div>
-        `;
+          `;
+        }
       }
     }
 
@@ -2917,10 +2974,10 @@ function renderSlotCards() {
       <div class="slot-status">${statusHtml}</div>
       ${trimHtml}
       <div class="slot-actions">
-        <input type="file" accept="video/*" hidden />
+        <input type="file" accept="video/*,image/*" hidden />
         ${state.masterVideo ? '<button class="btn btn-primary btn-sm pick-master-btn" type="button">Pick Here</button>' : ''}
         <button class="btn btn-secondary upload-slot-btn" type="button">${
-          clip ? 'Replace' : 'Upload Clip'
+          clip ? 'Replace' : 'Clip / Image'
         }</button>
         ${clip ? '<button class="btn btn-ghost clear-slot-btn" type="button" aria-label="Remove clip">Remove</button>' : ''}
       </div>
@@ -3046,7 +3103,9 @@ function startPreview() {
 
   // Ensure videos start at their selected offset during live preview
   for (const clip of state.slotClips.values()) {
-    clip.videoEl.currentTime = clip.startOffset || 0;
+    if (!clip.isImage && clip.videoEl) {
+      clip.videoEl.currentTime = clip.startOffset || 0;
+    }
   }
 
   src.start(0);
@@ -3070,7 +3129,16 @@ function startPreview() {
     const clip = state.slotClips.get(slot.id);
     const vfx = evaluateVfxAtTime(t, state.analysis, state.style);
 
-    if (clip && clip.videoEl.readyState >= 2) {
+    if (clip && clip.isImage && clip.imgEl && clip.imgEl.complete) {
+      state.previewRenderer.renderFrame(
+        clip.imgEl,
+        clip.imgEl.naturalWidth || previewCanvas.width,
+        clip.imgEl.naturalHeight || previewCanvas.height,
+        vfx,
+        t,
+        previewCanvas
+      );
+    } else if (clip && !clip.isImage && clip.videoEl && clip.videoEl.readyState >= 2) {
       const startOff = clip.startOffset || 0;
       const avail = Math.max(0.05, clip.duration - startOff);
       const localT = Math.max(0, t - slot.start);
@@ -3139,7 +3207,9 @@ function stopPreview() {
     state.playCtx = null;
   }
   for (const clip of state.slotClips.values()) {
-    clip.videoEl.pause();
+    if (!clip.isImage && clip.videoEl) {
+      clip.videoEl.pause();
+    }
   }
   previewBtn.textContent = 'Play Live Preview';
 }
