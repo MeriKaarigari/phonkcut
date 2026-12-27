@@ -609,6 +609,13 @@ code {
   color: var(--green);
 }
 
+.helper-hint {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin: 6px 0 0;
+  line-height: 1.4;
+}
+
 .preset-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -1297,6 +1304,15 @@ code {
             </div>
           </div>
 
+          <div class="control-group">
+            <label class="group-label">Optional Color &amp; Light Effects</label>
+            <div class="pill-group">
+              <button id="toggleColorGradeBtn" class="pill-btn active" type="button" aria-pressed="true">Color Grade: ON</button>
+              <button id="toggleLightFxBtn" class="pill-btn active" type="button" aria-pressed="true">Lights &amp; Glow: ON</button>
+            </div>
+            <p class="helper-hint" id="vfxOptionsHint">Turn either OFF anytime to keep your original video colors or remove flashes &amp; glow while keeping beat motion.</p>
+          </div>
+
           <div class="export-box">
             <div class="export-meta">
               <span id="exportQualityLabel">Output: <strong>720p | 30fps | Free &amp; Clean</strong></span>
@@ -1887,7 +1903,7 @@ function getDimensions(ratio, quality = '720p') {
 /**
  * Evaluates beat-synced VFX parameters at timestamp t (seconds).
  */
-function evaluateVfxAtTime(t, analysis, style) {
+function evaluateVfxAtTime(t, analysis, style, vfxOptions = {}) {
   const { vfxCues, slots, duration } = analysis;
 
   let zoom = 1.02;
@@ -2028,6 +2044,24 @@ function evaluateVfxAtTime(t, analysis, style) {
   if (t > duration - 0.45) {
     const outP = Math.min(1, (t - (duration - 0.45)) / 0.45);
     flash -= 0.72 * outP;
+  }
+
+  const colorGrade = vfxOptions.colorGrade !== false;
+  const lightFx = vfxOptions.lightFx !== false;
+
+  if (!colorGrade) {
+    contrast = 1.0;
+    saturation = 1.0;
+    tint = [1.0, 1.0, 1.0];
+    vignette = 0.0;
+    grain = 0.0;
+  }
+
+  if (!lightFx) {
+    glow = 0.0;
+    rgbShiftPx = 0.0;
+    glitch = 0.0;
+    if (flash > 0) flash = 0.0;
   }
 
   return {
@@ -2222,6 +2256,7 @@ async function exportPhonkVideo({
   ratio,
   style,
   quality = '720p',
+  vfxOptions = { colorGrade: true, lightFx: true },
   onProgress,
 }) {
   const { width, height } = getDimensions(ratio, quality);
@@ -2277,6 +2312,7 @@ async function exportPhonkVideo({
         fps,
         style,
         quality,
+        vfxOptions,
         onProgress,
       });
     } catch (err) {
@@ -2293,6 +2329,7 @@ async function exportPhonkVideo({
     fps,
     style,
     quality,
+    vfxOptions,
     onProgress,
   });
 }
@@ -2306,6 +2343,7 @@ async function exportWithWebCodecs({
   fps,
   style,
   quality,
+  vfxOptions,
   onProgress,
 }) {
   const { Muxer, ArrayBufferTarget } = await import(
@@ -2426,7 +2464,7 @@ async function exportWithWebCodecs({
       srcH = height;
     }
 
-    const vfx = evaluateVfxAtTime(t, analysis, style);
+    const vfx = evaluateVfxAtTime(t, analysis, style, vfxOptions);
     const frameCanvas = renderer.renderFrame(srcEl, srcW, srcH, vfx, t);
 
     const frame = new VideoFrame(frameCanvas, {
@@ -2463,6 +2501,7 @@ async function exportWithMediaRecorder({
   fps,
   style,
   quality,
+  vfxOptions,
   onProgress,
 }) {
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -2521,7 +2560,7 @@ async function exportWithMediaRecorder({
         entry.image,
         entry.image.naturalWidth || width,
         entry.image.naturalHeight || height,
-        evaluateVfxAtTime(t, analysis, style),
+        evaluateVfxAtTime(t, analysis, style, vfxOptions),
         t
       );
     } else if (entry && entry.video) {
@@ -2530,9 +2569,9 @@ async function exportWithMediaRecorder({
       const localT = t - slot.start;
       const speed = availDur < slot.duration ? availDur / Math.max(0.05, slot.duration) : 1.0;
       await seekVideo(v, entry.startOffset + localT * speed);
-      renderer.renderFrame(v, v.videoWidth || width, v.videoHeight || height, evaluateVfxAtTime(t, analysis, style), t);
+      renderer.renderFrame(v, v.videoWidth || width, v.videoHeight || height, evaluateVfxAtTime(t, analysis, style, vfxOptions), t);
     } else {
-      renderer.renderFrame(fallbacks.get(slot.id), width, height, evaluateVfxAtTime(t, analysis, style), t);
+      renderer.renderFrame(fallbacks.get(slot.id), width, height, evaluateVfxAtTime(t, analysis, style, vfxOptions), t);
     }
     onProgress?.(Math.min(0.97, t / analysis.duration), `Recording real-time (${t.toFixed(1)}s / ${analysis.duration}s)...`);
     await new Promise((r) => requestAnimationFrame(r));
@@ -2553,6 +2592,8 @@ const state = {
   ratio: '9:16',
   quality: '720p',
   style: 'aggressive',
+  colorGrade: true,
+  lightFx: true,
   slotClips: new Map(), // slotId -> { file, url, videoEl, duration, startOffset, fromMaster }
   masterVideo: null, // { file, url, duration }
   masterSliceTimer: null,
@@ -2605,6 +2646,15 @@ const progressFill = document.getElementById('progressFill');
 const progressText = document.getElementById('progressText');
 const downloadLink = document.getElementById('downloadLink');
 const exportQualityLabel = document.getElementById('exportQualityLabel');
+const toggleColorGradeBtn = document.getElementById('toggleColorGradeBtn');
+const toggleLightFxBtn = document.getElementById('toggleLightFxBtn');
+
+function getVfxOptions() {
+  return {
+    colorGrade: state.colorGrade,
+    lightFx: state.lightFx,
+  };
+}
 
 // --- AUDIO UPLOAD & ANALYSIS ---
 audioDropzone.addEventListener('click', () => audioInput.click());
@@ -3215,6 +3265,30 @@ document.querySelectorAll('.preset-card[data-style]').forEach((btn) => {
   });
 });
 
+if (toggleColorGradeBtn) {
+  toggleColorGradeBtn.addEventListener('click', () => {
+    state.colorGrade = !state.colorGrade;
+    toggleColorGradeBtn.classList.toggle('active', state.colorGrade);
+    toggleColorGradeBtn.setAttribute('aria-pressed', String(state.colorGrade));
+    toggleColorGradeBtn.textContent = state.colorGrade
+      ? 'Color Grade: ON'
+      : 'Color Grade: OFF (Original Colors)';
+    if (!state.isPlaying) renderStillPreview();
+  });
+}
+
+if (toggleLightFxBtn) {
+  toggleLightFxBtn.addEventListener('click', () => {
+    state.lightFx = !state.lightFx;
+    toggleLightFxBtn.classList.toggle('active', state.lightFx);
+    toggleLightFxBtn.setAttribute('aria-pressed', String(state.lightFx));
+    toggleLightFxBtn.textContent = state.lightFx
+      ? 'Lights & Glow: ON'
+      : 'Lights & Glow: OFF (No Flash/Glow)';
+    if (!state.isPlaying) renderStillPreview();
+  });
+}
+
 function buildStylePreviewSample(width, height, slot) {
   const c = document.createElement('canvas');
   c.width = width;
@@ -3252,17 +3326,19 @@ function renderStillPreview() {
   const slot =
     slots.find((s) => {
       const c = state.slotClips.get(s.id);
-      return c && ((c.isImage && c.imageEl?.naturalWidth) || (!c.isImage && c.videoEl?.readyState >= 2));
+      const im = c && (c.imgEl || c.imageEl);
+      return c && ((c.isImage && im?.naturalWidth) || (!c.isImage && c.videoEl?.readyState >= 2));
     }) || slots[0];
   const t = slot ? slot.start + Math.min(0.08, slot.duration * 0.2) : 0.08;
-  const vfx = evaluateVfxAtTime(t, state.analysis, state.style);
+  const vfx = evaluateVfxAtTime(t, state.analysis, state.style, getVfxOptions());
   const clip = slot ? state.slotClips.get(slot.id) : null;
+  const img = clip && (clip.imgEl || clip.imageEl);
 
-  if (clip?.isImage && clip.imageEl && clip.imageEl.naturalWidth > 0) {
+  if (clip?.isImage && img && img.naturalWidth > 0) {
     state.previewRenderer.renderFrame(
-      clip.imageEl,
-      clip.imageEl.naturalWidth,
-      clip.imageEl.naturalHeight,
+      img,
+      img.naturalWidth,
+      img.naturalHeight,
       vfx,
       t,
       previewCanvas
@@ -3353,7 +3429,7 @@ function startPreview() {
       state.analysis.slots.find((s) => t >= s.start && t < s.end) ||
       state.analysis.slots[state.analysis.slots.length - 1];
     const clip = state.slotClips.get(slot.id);
-    const vfx = evaluateVfxAtTime(t, state.analysis, state.style);
+    const vfx = evaluateVfxAtTime(t, state.analysis, state.style, getVfxOptions());
 
     if (clip && clip.isImage && clip.imgEl && clip.imgEl.complete) {
       state.previewRenderer.renderFrame(
@@ -3458,6 +3534,7 @@ exportBtn.addEventListener('click', async () => {
       ratio: state.ratio,
       style: state.style,
       quality: state.quality,
+      vfxOptions: getVfxOptions(),
       onProgress: (pct, msg) => {
         progressFill.style.width = `${Math.round(pct * 100)}%`;
         progressText.textContent = msg;
