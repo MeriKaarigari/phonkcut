@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhonkCut - Universal AI Beat-Sync Video Editor</title>
+  <title>BeatCut - Universal Beat-Sync &amp; VFX Video Editor</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
@@ -610,8 +610,8 @@ code {
 }
 
 .preset-list {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 8px;
 }
 
@@ -1073,13 +1073,13 @@ code {
   line-height: 1.45;
 }
 
-  </style>
+</style>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span class="logo-dot"></span>
-      <span class="logo-text">PHONK<span>CUT</span></span>
+      <span class="logo-text">BEAT<span>CUT</span></span>
       <span class="badge-beta">BETA</span>
     </div>
     <div class="topbar-actions">
@@ -1091,7 +1091,7 @@ code {
     <section class="hero">
       <h1>Drop Any Music or Video. <span class="gradient-text">We Map Every Beat.</span></h1>
       <p>
-        Works with any genre - Phonk, EDM, Hip-Hop, Pop, Anime OST, or cinematic tracks. Upload any audio or video to auto-detect beats, drops, and clip durations, add your clips, and export MP4 in your browser.
+        Works with any song genre - Romantic, Sad, Lo-Fi, Pop, Phonk, EDM, Hip-Hop, or Cinematic tracks. Upload any audio or video (or mix in photos) to auto-detect beats and clip durations, pick your mood VFX, and export MP4 in your browser.
       </p>
     </section>
 
@@ -1230,7 +1230,7 @@ code {
               Auto-Fill All Remaining Slots Across Video
             </button>
             <div id="masterHelpNote" class="master-note">
-              Play or drag the timeline to your favorite scene, then click Assign. PhonkCut cuts exact slot duration automatically and jumps to the next slot.
+              Play or drag the timeline to your favorite scene, then click Assign. BeatCut cuts exact slot duration automatically and jumps to the next slot.
             </div>
           </div>
         </div>
@@ -1271,16 +1271,28 @@ code {
             <label class="group-label">Edit VFX Style (Works For Any Genre)</label>
             <div class="preset-list">
               <button class="preset-card active" data-style="aggressive" type="button">
-                <div class="preset-title">Aggressive Beat-Sync</div>
-                <div class="preset-desc">Best for Phonk, Trap, AMVs and Gaming - beat zoom punches, camera shake, impact flashes and RGB split.</div>
+                <div class="preset-title">Aggressive Phonk / Trap</div>
+                <div class="preset-desc">Heavy beat-slam zooms, shake, strobe flashes and RGB split on kicks &amp; drops.</div>
               </button>
-              <button class="preset-card" data-style="clean" type="button">
-                <div class="preset-title">Clean &amp; Cinematic</div>
-                <div class="preset-desc">Best for Pop, Travel, Cars and Reels - smooth beat zooms, soft flashes and crisp contrast.</div>
+              <button class="preset-card" data-style="romantic" type="button">
+                <div class="preset-title">Romantic Dream / Glow</div>
+                <div class="preset-desc">Warm rose-gold grade, dreamy soft highlight bloom and gentle motion with zero shake.</div>
+              </button>
+              <button class="preset-card" data-style="sad" type="button">
+                <div class="preset-title">Sad / Moody Cinema</div>
+                <div class="preset-desc">Cool slate-blue tone, matte grain, cinema letterbox bars and slow fade-ins.</div>
               </button>
               <button class="preset-card" data-style="glitch" type="button">
                 <div class="preset-title">Dark Glitch / CRT</div>
-                <div class="preset-desc">Scanlines, slice-jitter glitch bursts on drops, heavy shake and deep dark grade.</div>
+                <div class="preset-desc">Always-on CRT scanlines, RGB chromatic split, slice jitter bursts on drops and shake.</div>
+              </button>
+              <button class="preset-card" data-style="cinematic" type="button">
+                <div class="preset-title">Cinematic Travel / Film</div>
+                <div class="preset-desc">Crisp film teal contrast, widescreen framing and smooth beat push-ins without shake.</div>
+              </button>
+              <button class="preset-card" data-style="retro" type="button">
+                <div class="preset-title">Retro Lo-Fi / 35mm</div>
+                <div class="preset-desc">Warm vintage amber tint, 35mm film grain, VHS color fringe and gentle bounce.</div>
               </button>
             </div>
           </div>
@@ -1297,7 +1309,7 @@ code {
               <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
               <div id="progressText" class="progress-text">Preparing...</div>
             </div>
-            <a id="downloadLink" class="btn btn-success hidden" download="phonk_edit.mp4">Save Rendered MP4</a>
+            <a id="downloadLink" class="btn btn-success hidden" download="beatcut_edit.mp4">Save Rendered MP4</a>
           </div>
         </div>
 
@@ -1315,10 +1327,10 @@ code {
   </main>
 
   <footer class="footer">
-    <span>PhonkCut Studio | 100% Free Beat-Sync Video Editor</span>
+    <span>BeatCut Studio | 100% Free Beat-Sync &amp; VFX Video Editor</span>
   </footer>
 
-  <script>
+  <script type="module">
 // --- beatAnalyzer.js ---
 /**
  * PhonkCut Client-Side Audio Beat & Drop Analyzer
@@ -1764,6 +1776,10 @@ uniform float u_saturation;
 uniform float u_vignette;
 uniform float u_glitch;    // 0..1 scanline/slice amount
 uniform float u_time;
+uniform vec3 u_tint;       // RGB color grading multiplier
+uniform float u_glow;      // 0..1 dreamy bloom amount
+uniform float u_grain;     // 0..1 analog grain + fade lift
+uniform float u_letterbox; // 0..0.15 top/bottom cinema bar height
 
 // Cover-fit UV mapping (matches CSS object-fit: cover)
 vec2 coverUv(vec2 uv) {
@@ -1803,16 +1819,36 @@ void main() {
   float b = texture(u_tex, cUvB).b;
   vec3 col = vec3(r, g, b);
 
+  // Soft dreamy glow / halation (Romantic / Aesthetic)
+  if (u_glow > 0.01) {
+    vec2 px = vec2(6.0) / u_dstSize;
+    vec3 blur = (
+      texture(u_tex, clamp(cUv + vec2(px.x, 0.0), 0.001, 0.999)).rgb +
+      texture(u_tex, clamp(cUv - vec2(px.x, 0.0), 0.001, 0.999)).rgb +
+      texture(u_tex, clamp(cUv + vec2(0.0, px.y), 0.001, 0.999)).rgb +
+      texture(u_tex, clamp(cUv - vec2(0.0, px.y), 0.001, 0.999)).rgb
+    ) * 0.25;
+    col = mix(col, max(col, blur * 1.15), u_glow * 0.65);
+  }
+
   // Subtle scanlines on glitch preset
   if (u_glitch > 0.01) {
-    float scan = 0.92 + 0.08 * sin(v_uv.y * u_dstSize.y * 1.2);
+    float scan = 0.86 + 0.14 * sin(v_uv.y * u_dstSize.y * 1.15);
     col *= scan;
   }
 
-  // Contrast & saturation
+  // Contrast, saturation & color tint
   col = (col - 0.5) * u_contrast + 0.5;
   float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(lum), col, u_saturation);
+  col *= u_tint;
+
+  // Lifted matte fade + organic film grain (Sad / Lo-Fi / Retro)
+  if (u_grain > 0.01) {
+    float n = hash(v_uv.x * 913.1 + v_uv.y * 417.7 + fract(u_time) * 193.3) - 0.5;
+    col = col * (1.0 - 0.08 * u_grain) + vec3(0.05 * u_grain);
+    col += n * (0.12 * u_grain);
+  }
 
   // Impact flash / fade dip
   col += vec3(u_flash);
@@ -1820,7 +1856,14 @@ void main() {
   // Edge vignette
   vec2 dist = v_uv - 0.5;
   float vig = 1.0 - dot(dist, dist) * u_vignette;
-  col *= clamp(vig, 0.2, 1.0);
+  col *= clamp(vig, 0.18, 1.0);
+
+  // Optional cinema widescreen bars
+  if (u_letterbox > 0.005) {
+    if (v_uv.y < u_letterbox || v_uv.y > (1.0 - u_letterbox)) {
+      col = vec3(0.0);
+    }
+  }
 
   outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }`;
@@ -1847,54 +1890,144 @@ function getDimensions(ratio, quality = '720p') {
 function evaluateVfxAtTime(t, analysis, style) {
   const { vfxCues, slots, duration } = analysis;
 
-  // Base zoom gives room for shake without clipping edges
-  let zoom = style === 'clean' ? 1.015 : 1.03;
+  let zoom = 1.02;
   let shakeX = 0;
   let shakeY = 0;
   let flash = 0;
   let rgbShiftPx = 0;
   let glitch = 0;
+  let contrast = 1.1;
+  let saturation = 1.05;
+  let vignette = 1.0;
+  let tint = [1.0, 1.0, 1.0];
+  let glow = 0.0;
+  let grain = 0.0;
+  let letterbox = 0.0;
 
-  // Buildup continuous tension zoom
-  const buildupSlot = slots.find((s) => s.role === 'buildup');
-  if (buildupSlot && t >= buildupSlot.start && t <= buildupSlot.end) {
-    const p = (t - buildupSlot.start) / Math.max(0.1, buildupSlot.duration);
-    zoom += 0.1 * p;
+  const activeSlot =
+    slots.find((s) => t >= s.start && t < s.end) || slots[slots.length - 1];
+  const slotP = activeSlot
+    ? (t - activeSlot.start) / Math.max(0.1, activeSlot.duration)
+    : 0;
+
+  if (style === 'aggressive') {
+    zoom = 1.04;
+    contrast = 1.3;
+    saturation = 1.16;
+    vignette = 1.55;
+    tint = [1.04, 0.96, 1.05];
+  } else if (style === 'romantic') {
+    zoom = 1.02 + 0.055 * slotP; // Smooth gentle Ken Burns drift
+    shakeX = Math.sin(t * 1.4) * 4;
+    shakeY = Math.cos(t * 1.1) * 3;
+    contrast = 1.02;
+    saturation = 1.18;
+    vignette = 0.75;
+    tint = [1.14, 1.0, 0.92]; // Warm golden-rose glow
+    glow = 0.75;
+  } else if (style === 'sad') {
+    zoom = 1.08 - 0.05 * slotP; // Slow emotional pull-back
+    contrast = 1.04;
+    saturation = 0.48; // Moody muted color
+    vignette = 1.7;
+    tint = [0.84, 0.94, 1.15]; // Cold slate blue
+    grain = 0.55;
+    letterbox = 0.085;
+    // Soft dip-from-black at start of each clip
+    if (slotP < 0.18) {
+      flash -= 0.28 * (1 - slotP / 0.18);
+    }
+  } else if (style === 'glitch') {
+    zoom = 1.03;
+    contrast = 1.28;
+    saturation = 0.92;
+    vignette = 1.85;
+    tint = [0.95, 1.04, 1.08];
+    glitch = 0.28; // Always visible CRT scanlines & subtle jitter
+    grain = 0.45;
+    rgbShiftPx = 3.5;
+  } else if (style === 'cinematic') {
+    zoom = 1.01 + 0.06 * slotP;
+    contrast = 1.18;
+    saturation = 1.12;
+    vignette = 1.15;
+    tint = [0.96, 1.02, 1.05];
+    letterbox = 0.075;
+  } else if (style === 'retro') {
+    zoom = 1.025 + 0.025 * Math.sin(t * 2.0);
+    contrast = 1.06;
+    saturation = 0.85;
+    vignette = 1.4;
+    tint = [1.12, 1.02, 0.84]; // Warm vintage sepia-amber
+    grain = 0.8;
+    rgbShiftPx = 2.5;
   }
 
-  // Beat-triggered pulses (exponential decay)
+  // Buildup continuous tension zoom on aggressive/glitch/cinematic
+  const buildupSlot = slots.find((s) => s.role === 'buildup');
+  if (
+    buildupSlot &&
+    t >= buildupSlot.start &&
+    t <= buildupSlot.end &&
+    (style === 'aggressive' || style === 'glitch' || style === 'cinematic')
+  ) {
+    const p = (t - buildupSlot.start) / Math.max(0.1, buildupSlot.duration);
+    zoom += 0.12 * p;
+  }
+
+  // Beat-triggered pulses (style-specific reactions)
   for (const cue of vfxCues) {
     const dt = t - cue.time;
-    if (dt >= 0 && dt < 0.35) {
-      const zScale = style === 'clean' ? 0.6 : 1.0;
-      zoom += cue.zoomAmp * zScale * Math.exp(-12 * dt);
-
-      if (style !== 'clean' && dt < 0.28) {
-        const sScale = style === 'glitch' ? 1.25 : 1.0;
-        const env = Math.exp(-13 * dt);
-        shakeX += cue.shakePx * sScale * env * Math.sin(92 * dt);
-        shakeY += cue.shakePx * 0.85 * sScale * env * Math.sin(78 * dt);
-      }
-
-      if (dt < 0.22) {
-        const fScale = style === 'clean' ? 0.45 : 1.0;
-        flash += cue.flashAmp * fScale * Math.exp(-16 * dt);
-      }
-
-      if (style !== 'clean' && cue.rgbShiftPx > 0 && dt < 0.14) {
-        rgbShiftPx = Math.max(rgbShiftPx, cue.rgbShiftPx * (1 - dt / 0.14));
-      }
-
-      if (style === 'glitch' && dt < 0.18) {
-        glitch = Math.max(glitch, cue.strength * (1 - dt / 0.18));
+    if (dt >= 0 && dt < 0.36) {
+      if (style === 'aggressive' || style === 'glitch') {
+        zoom += cue.zoomAmp * 1.35 * Math.exp(-10 * dt);
+        if (dt < 0.3) {
+          const sScale = style === 'glitch' ? 1.45 : 1.2;
+          const env = Math.exp(-11 * dt);
+          shakeX += cue.shakePx * sScale * env * Math.sin(95 * dt);
+          shakeY += cue.shakePx * 0.85 * sScale * env * Math.sin(80 * dt);
+        }
+        if (dt < 0.22) {
+          flash += cue.flashAmp * 1.15 * Math.exp(-15 * dt);
+        }
+        if (dt < 0.18) {
+          rgbShiftPx = Math.max(rgbShiftPx, Math.max(8, cue.rgbShiftPx * 1.4) * (1 - dt / 0.18));
+        }
+        if (style === 'glitch' && dt < 0.22) {
+          glitch = Math.max(glitch, 0.95 * (1 - dt / 0.22));
+        }
+      } else if (style === 'romantic') {
+        // Gentle warm light bloom pulse on soft beats
+        if (dt < 0.28) {
+          glow = Math.min(1.0, glow + 0.35 * Math.exp(-8 * dt));
+          flash += 0.08 * Math.exp(-12 * dt);
+          zoom += 0.025 * Math.exp(-9 * dt);
+        }
+      } else if (style === 'sad') {
+        // Very soft slow heartbeat breathe
+        if (dt < 0.32) {
+          zoom += 0.018 * Math.exp(-7 * dt);
+        }
+      } else if (style === 'cinematic') {
+        // Smooth punch zoom without jitter
+        zoom += cue.zoomAmp * 0.55 * Math.exp(-11 * dt);
+        if (dt < 0.18) {
+          flash += cue.flashAmp * 0.4 * Math.exp(-16 * dt);
+        }
+      } else if (style === 'retro') {
+        // Lo-Fi tape bounce + color fringe on kick
+        zoom += cue.zoomAmp * 0.45 * Math.exp(-10 * dt);
+        if (dt < 0.16) {
+          rgbShiftPx = Math.max(rgbShiftPx, 6 * (1 - dt / 0.16));
+        }
       }
     }
   }
 
-  // Subtle dark outro fade over final 0.4s
-  if (t > duration - 0.4) {
-    const outP = Math.min(1, (t - (duration - 0.4)) / 0.4);
-    flash -= 0.65 * outP;
+  // Outro fade over final 0.45s
+  if (t > duration - 0.45) {
+    const outP = Math.min(1, (t - (duration - 0.45)) / 0.45);
+    flash -= 0.72 * outP;
   }
 
   return {
@@ -1904,9 +2037,13 @@ function evaluateVfxAtTime(t, analysis, style) {
     flash,
     rgbShiftPx,
     glitch,
-    contrast: style === 'clean' ? 1.08 : style === 'glitch' ? 1.22 : 1.16,
-    saturation: style === 'clean' ? 1.08 : style === 'glitch' ? 1.22 : 1.15,
-    vignette: style === 'clean' ? 0.85 : style === 'glitch' ? 1.65 : 1.35,
+    contrast,
+    saturation,
+    vignette,
+    tint,
+    glow,
+    grain,
+    letterbox,
   };
 }
 
@@ -1960,6 +2097,10 @@ class PhonkWebGLRenderer {
       vignette: gl.getUniformLocation(this.program, 'u_vignette'),
       glitch: gl.getUniformLocation(this.program, 'u_glitch'),
       time: gl.getUniformLocation(this.program, 'u_time'),
+      tint: gl.getUniformLocation(this.program, 'u_tint'),
+      glow: gl.getUniformLocation(this.program, 'u_glow'),
+      grain: gl.getUniformLocation(this.program, 'u_grain'),
+      letterbox: gl.getUniformLocation(this.program, 'u_letterbox'),
     };
   }
 
@@ -2017,6 +2158,11 @@ class PhonkWebGLRenderer {
     gl.uniform1f(this.u.vignette, vfx.vignette);
     gl.uniform1f(this.u.glitch, vfx.glitch);
     gl.uniform1f(this.u.time, t);
+    const tint = vfx.tint || [1.0, 1.0, 1.0];
+    gl.uniform3f(this.u.tint, tint[0], tint[1], tint[2]);
+    gl.uniform1f(this.u.glow, vfx.glow || 0.0);
+    gl.uniform1f(this.u.grain, vfx.grain || 0.0);
+    gl.uniform1f(this.u.letterbox, vfx.letterbox || 0.0);
 
     gl.drawArrays(gl.TRIANGLES, 0, 6);
 
@@ -2399,7 +2545,6 @@ async function exportWithMediaRecorder({
 }
 
 // --- app.js ---
-
 const state = {
   audioArrayBuffer: null,
   audioFileName: '',
@@ -2489,10 +2634,10 @@ document.querySelectorAll('input[name="pacing"]').forEach((radio) => {
 });
 
 demoAudioBtn.addEventListener('click', async () => {
-  audioFileNameEl.textContent = 'Generating built-in 88 BPM Phonk demo track...';
+  audioFileNameEl.textContent = 'Generating built-in 88 BPM demo track...';
   const wavBuffer = await synthesizeDemoPhonkWav();
   state.audioArrayBuffer = wavBuffer;
-  state.audioFileName = 'PhonkCut_Demo_88BPM.wav';
+  state.audioFileName = 'BeatCut_Demo_88BPM.wav';
   await runAudioAnalysis();
 });
 
@@ -2507,18 +2652,24 @@ const DEFAULT_EXTRACTOR_URL =
 
 function getExtractorUrl() {
   return (
+    window.BEATCUT_EXTRACTOR_URL ||
     window.PHONKCUT_EXTRACTOR_URL ||
+    localStorage.getItem('beatcut_extractor_url') ||
     localStorage.getItem('phonkcut_extractor_url') ||
     DEFAULT_EXTRACTOR_URL
   ).trim();
 }
 
-extractorUrlInput.value = localStorage.getItem('phonkcut_extractor_url') || DEFAULT_EXTRACTOR_URL;
+extractorUrlInput.value =
+  localStorage.getItem('beatcut_extractor_url') ||
+  localStorage.getItem('phonkcut_extractor_url') ||
+  DEFAULT_EXTRACTOR_URL;
 saveExtractorBtn.addEventListener('click', () => {
   const val = (extractorUrlInput.value || '').trim();
   if (val) {
-    localStorage.setItem('phonkcut_extractor_url', val);
+    localStorage.setItem('beatcut_extractor_url', val);
   } else {
+    localStorage.removeItem('beatcut_extractor_url');
     localStorage.removeItem('phonkcut_extractor_url');
   }
   urlStatus.classList.remove('hidden');
@@ -3058,8 +3209,80 @@ document.querySelectorAll('.preset-card[data-style]').forEach((btn) => {
     document.querySelectorAll('.preset-card[data-style]').forEach((b) => b.classList.remove('active'));
     btn.classList.add('active');
     state.style = style;
+    if (!state.isPlaying) {
+      renderStillPreview();
+    }
   });
 });
+
+function buildStylePreviewSample(width, height, slot) {
+  const c = document.createElement('canvas');
+  c.width = width;
+  c.height = height;
+  const ctx = c.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, '#ff4d8d');
+  grad.addColorStop(0.5, '#2b1b54');
+  grad.addColorStop(1, '#0d9488');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+
+  // Bright sun/orb so soft glow, vignette, letterbox, tint & grain show clearly
+  const sun = ctx.createRadialGradient(width * 0.5, height * 0.42, 4, width * 0.5, height * 0.42, width * 0.36);
+  sun.addColorStop(0, 'rgba(255, 244, 214, 0.95)');
+  sun.addColorStop(0.45, 'rgba(255, 130, 170, 0.45)');
+  sun.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = sun;
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.font = `800 ${Math.round(width * 0.055)}px Inter, system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.fillText(slot ? slot.id.toUpperCase() : 'VFX PREVIEW', width / 2, height * 0.68);
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.font = `600 ${Math.round(width * 0.032)}px Inter, system-ui, sans-serif`;
+  ctx.fillText(state.style.toUpperCase(), width / 2, height * 0.74);
+  return c;
+}
+
+function renderStillPreview() {
+  if (!state.analysis || !state.previewRenderer) return;
+  const slots = state.analysis.slots || [];
+  const slot =
+    slots.find((s) => {
+      const c = state.slotClips.get(s.id);
+      return c && ((c.isImage && c.imageEl?.naturalWidth) || (!c.isImage && c.videoEl?.readyState >= 2));
+    }) || slots[0];
+  const t = slot ? slot.start + Math.min(0.08, slot.duration * 0.2) : 0.08;
+  const vfx = evaluateVfxAtTime(t, state.analysis, state.style);
+  const clip = slot ? state.slotClips.get(slot.id) : null;
+
+  if (clip?.isImage && clip.imageEl && clip.imageEl.naturalWidth > 0) {
+    state.previewRenderer.renderFrame(
+      clip.imageEl,
+      clip.imageEl.naturalWidth,
+      clip.imageEl.naturalHeight,
+      vfx,
+      t,
+      previewCanvas
+    );
+    return;
+  }
+  if (clip && !clip.isImage && clip.videoEl && clip.videoEl.readyState >= 2 && clip.videoEl.videoWidth > 0) {
+    state.previewRenderer.renderFrame(
+      clip.videoEl,
+      clip.videoEl.videoWidth,
+      clip.videoEl.videoHeight,
+      vfx,
+      t,
+      previewCanvas
+    );
+    return;
+  }
+  const sample = buildStylePreviewSample(previewCanvas.width, previewCanvas.height, slot);
+  state.previewRenderer.renderFrame(sample, sample.width, sample.height, vfx, t, previewCanvas);
+}
 
 function updatePreviewDimensions() {
   const { width, height } = getDimensions(state.ratio, state.quality);
@@ -3073,6 +3296,9 @@ function updatePreviewDimensions() {
     state.previewRenderer = new PhonkWebGLRenderer(width, height);
   } else {
     state.previewRenderer.resize(width, height);
+  }
+  if (!state.isPlaying && state.analysis) {
+    renderStillPreview();
   }
 }
 
@@ -3240,7 +3466,7 @@ exportBtn.addEventListener('click', async () => {
 
     const url = URL.createObjectURL(blob);
     downloadLink.href = url;
-    downloadLink.download = `phonkcut_${state.quality}.${ext}`;
+    downloadLink.download = `beatcut_${state.quality}.${ext}`;
     downloadLink.classList.remove('hidden');
     progressFill.style.width = '100%';
     progressText.textContent = `Ready! (${(blob.size / (1024 * 1024)).toFixed(2)} MB)`;
@@ -3342,7 +3568,6 @@ function audioBufferToWav(buffer) {
   }
   return ab;
 }
-
-  </script>
+</script>
 </body>
 </html>
